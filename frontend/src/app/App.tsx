@@ -18,6 +18,7 @@ import { MovementsPage } from '../features/stock/MovementsPage'
 import { ProveedoresPage } from '../features/proveedores/ProveedoresPage'
 import { ReposicionPage } from '../features/abastecimiento/ReposicionPage'
 import { HistorialAbastecimientoPage } from '../features/abastecimiento/HistorialAbastecimientoPage'
+import { ReportesPage } from '../features/reportes/ReportesPage'
 
 export default function App() {
   return (
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="desposte" element={<DespostePage />} />
             <Route path="movimientos" element={<MovementsPage />} />
             <Route path="clientes" element={<CustomersPage />} />
+            <Route path="reportes" element={<RequireRole rol="PROPIETARIO"><ReportesPage /></RequireRole>} />
             <Route path="usuarios" element={<RequireRole rol="PROPIETARIO"><UsuariosPage /></RequireRole>} />
             <Route path="*" element={<ModulePage title="Página no encontrada" description="Usá el menú para volver a una sección del sistema." />} />
           </Route>

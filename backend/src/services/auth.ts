@@ -185,6 +185,14 @@ async function buscarUsuario(identificador: string): Promise<Usuario | null> {
     where: sequelize.where(sequelize.fn('lower', sequelize.col('email')), normalizado)
   });
   if (porEmail) return porEmail;
+  if (normalizado === 'admin' || normalizado === 'propietario') {
+    const adminEmail = normalizarEmail(process.env.ADMIN_EMAIL || 'propietario@polleria.local');
+    const porAdminEmail = await Usuario.findOne({
+      where: sequelize.where(sequelize.fn('lower', sequelize.col('email')), adminEmail)
+    });
+    if (porAdminEmail) return porAdminEmail;
+    return Usuario.findOne({ where: { rol: 'PROPIETARIO', activo: true }, order: [['id', 'ASC']] });
+  }
   if (!normalizado.includes('.')) return null;
   const candidatos = await Usuario.findAll();
   return candidatos.find(candidato => nombreUsuario(publicarUsuario(candidato)) === normalizado) ?? null;
@@ -292,7 +300,19 @@ export async function asegurarPropietarioInicial(): Promise<UsuarioPublico | nul
   const existente = await Usuario.findOne({
     where: sequelize.where(sequelize.fn('lower', sequelize.col('email')), normalizado)
   });
-  if (existente) return publicarUsuario(existente);
+  if (existente) {
+    const datos = datosUsuario(existente);
+    const hashActual = String(datos.passwordHash ?? '');
+    const coincide = hashActual ? await verificarPassword(password, hashActual) : false;
+    if (!coincide || datos.activo === false || datos.rol !== 'PROPIETARIO') {
+      await existente.update({
+        passwordHash: await hashPassword(password),
+        rol: 'PROPIETARIO',
+        activo: true
+      });
+    }
+    return publicarUsuario(existente);
+  }
 
   const nombre = (process.env.ADMIN_NOMBRE?.trim() || 'Propietario').slice(0, 50);
   const apellido = (process.env.ADMIN_APELLIDO?.trim() || 'Sistema').slice(0, 50);

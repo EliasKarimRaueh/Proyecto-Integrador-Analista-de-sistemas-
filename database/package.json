@@ -39,7 +39,11 @@
     "./repositories/recepcionRepository": "./src/repositories/recepcionRepository.ts",
     "./repositories/detalleRecepcionRepository": "./src/repositories/detalleRecepcionRepository.ts",
     "./repositories/circuitoAbastecimientoRepository": "./src/repositories/circuitoAbastecimientoRepository.ts",
-    "./repositories/usuarioRepository": "./src/repositories/usuarioRepository.ts"
+    "./repositories/usuarioRepository": "./src/repositories/usuarioRepository.ts",
+    "./repositories/reportesRepository": "./src/repositories/reportesRepository.ts",
+    "./repositories/reportes/*": "./src/repositories/reportes/*.ts",
+    "./types/reportes.types": "./src/types/reportes.types.ts",
+    "./services/alertaServices": "./src/services/alertaServices.ts"
   },
   "scripts": {
     "build": "tsc",

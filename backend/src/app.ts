@@ -16,6 +16,8 @@ import pedidoRoutes from './routes/pedidoRoutes.js';
 import recepcionRoutes from './routes/recepcionRoutes.js';
 import cuentaRoutes from './routes/cuentaRoutes.js';
 import pagoRoutes from './routes/pagoRoutes.js';
+import reporteRoutes from './routes/reporteRoutes.js';
+import balanzaRoutes from './routes/balanzaRoutes.js';
 
 const app: Application = express();
 
@@ -79,6 +81,8 @@ app.use('/api/pedidos', pedidoRoutes);
 app.use('/api/recepciones', recepcionRoutes);
 app.use('/api/cuentas', cuentaRoutes);
 app.use('/api/pagos', pagoRoutes);
+app.use('/api/balanza', balanzaRoutes);
+app.use('/api/reportes', reporteRoutes);
 
 app.use((_req, res) => { res.status(404).json({ message: 'Ruta no encontrada.' }); });
 const manejarError: ErrorRequestHandler = (error, _req, res, _next) => {

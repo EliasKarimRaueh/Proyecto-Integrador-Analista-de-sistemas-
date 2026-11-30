@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { BalanzaPanel, BotonCapturarBalanza } from '../../shared/components/BalanzaWidget'
 import { Modal } from '../../shared/components/Modal'
 import { Encabezado, ErrorCarga, EstadoStock, Vacio, Paginacion } from '../../shared/components/OperacionesUI'
 import { useApiResource } from '../../shared/hooks/useApiResource'
@@ -119,10 +120,26 @@ export function StockPage() {
     {inventario && <InventarioModal productos={productos} onClose={() => { setInventario(false); resource.refetch() }} onGuardado={ajustes => { setInventario(false); setNotice(`Inventario registrado: ${ajustes} ajustes de stock.`); resource.refetch() }}/>}
     {editor && <Modal title={editor.mode === 'minimo' ? `Reposición · ${editor.producto.nombre}` : `Movimiento · ${editor.producto.nombre}`} onClose={() => setEditor(null)} busy={saving}>
       <p>Stock actual: <strong>{cantidadFormato(editor.producto.stockActual)} {unidadCorta(editor.producto.unidadVenta)}</strong></p>
+      {editor.mode === 'movimiento' && editor.producto.unidadVenta === 'KILOS' && (
+        <BalanzaPanel
+          compact
+          onAplicarPeso={pesoTexto => setCantidad(pesoTexto)}
+          etiquetaAplicar="Aplicar peso de balanza"
+        />
+      )}
       <form onSubmit={enviar}><ErrorCarga error={error}/><fieldset disabled={saving} className="operation-fieldset"><div className="form-grid">
         {editor.mode === 'movimiento' && <label className="full-width">Tipo de movimiento<select value={tipo} onChange={e => { setTipo(e.target.value as TipoMovimiento); setCantidad(''); setError('') }}>{tipos.map(t => <option value={t.value} key={t.value}>{t.label}</option>)}</select></label>}
         {editor.mode === 'movimiento' && <label className="full-width">Medir en<select value={unidad} onChange={e => { setUnidad(e.target.value as 'COMPRA' | 'VENTA'); setCantidad('') }}><option value="VENTA">Venta · {unidadCorta(editor.producto.unidadVenta)}</option><option value="COMPRA">Compra · {editor.producto.unidadCompra ?? editor.producto.unidadVenta}</option></select></label>}
         <label className="full-width">{editor.mode === 'minimo' ? 'Stock mínimo' : tipo === 'AJUSTE' ? 'Stock contado' : 'Cantidad'} ({editor.mode === 'movimiento' && unidad === 'COMPRA' ? editor.producto.unidadCompra : unidadCorta(editor.producto.unidadVenta)})<input autoFocus required inputMode="decimal" value={cantidad} onChange={e => setCantidad(e.target.value)} placeholder="Ej. 5" /></label>
+        {editor.mode === 'movimiento' && editor.producto.unidadVenta === 'KILOS' && unidad === 'VENTA' && (
+          <div className="full-width" style={{ marginTop: '-10px' }}>
+            <BotonCapturarBalanza
+              label="⚖️ Capturar peso de balanza"
+              disabled={saving}
+              onCapturar={pesoTexto => setCantidad(pesoTexto)}
+            />
+          </div>
+        )}
         {editor.mode === 'movimiento' && unidad === 'COMPRA' && <p className="full-width" aria-live="polite">Equivale a {cantidadFormato(Number(cantidad.replace(',', '.')) * (editor.producto.factorConversion ?? 1))} {unidadCorta(editor.producto.unidadVenta)} de inventario.</p>}
         {editor.mode === 'movimiento' && <label className="full-width">Motivo obligatorio<textarea required maxLength={250} rows={3} value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Explicá el ingreso, salida, ajuste o baja"/></label>}
       </div></fieldset>

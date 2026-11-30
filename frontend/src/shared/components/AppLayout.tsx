@@ -57,7 +57,14 @@ export function AppLayout() {
   // El empleado opera, pero no gestiona catálogo de precios ni ofertas.
   const visibles = esPropietario ? navigation : navigation.filter(seccion => seccion.id !== 'catalogo')
   const secciones = esPropietario
-    ? [...visibles, { id: 'administracion', label: 'Administración', items: [{ to: '/usuarios', label: 'Usuarios', icon: 'users' as const }] }]
+    ? [...visibles, {
+        id: 'administracion',
+        label: 'Administración',
+        items: [
+          { to: '/reportes', label: 'Reportes y BI', icon: 'chart' as const },
+          { to: '/usuarios', label: 'Usuarios', icon: 'users' as const },
+        ],
+      }]
     : visibles
   const current = secciones
     .flatMap(section => section.items)
@@ -98,7 +105,7 @@ export function AppLayout() {
 
         <div className="sidebar-bottom">
           <div className="sprint-label">
-            <span />AvixSoft · Sprint 4<small>Compras y reposición</small>
+            <span />AvixSoft · Sprint 5<small>Reportes e inteligencia</small>
           </div>
         </div>
       </aside>
