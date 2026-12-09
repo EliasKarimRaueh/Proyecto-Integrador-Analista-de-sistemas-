@@ -19,6 +19,10 @@ HTMLDialogElement.prototype.close = function () {
 let stock: StockProducto[]
 let pesoBalanzaActual = 2.45
 let taraBalanzaActual = 0
+let modoBalanzaActual: 'SIMULADA' | 'SERIE_SYSTEL' = 'SIMULADA'
+let estableBalanzaActual = true
+let puertoBalanzaActual = 'COM1 (Kretz / Systel)'
+let protocoloBalanzaActual = 'SYSTEL_CROMA_0707'
 let fetchMock: ReturnType<typeof vi.fn>
 
 const json = (data: unknown, status = 200) =>
@@ -32,7 +36,62 @@ function respuesta(path: string, options?: RequestInit) {
   const method = options?.method ?? 'GET'
   const b = options?.body ? JSON.parse(String(options.body)) : undefined
 
-  if (url.pathname === '/api/balanza/peso' && method === 'GET') {
+  if (url.pathname === '/api/balanza/estado' && method === 'GET') {
+    return json({
+      peso: Math.max(0, Number((pesoBalanzaActual - taraBalanzaActual).toFixed(3))),
+      pesoBruto: pesoBalanzaActual,
+      tara: taraBalanzaActual,
+      unidad: 'kg',
+      estable: estableBalanzaActual,
+      modo: modoBalanzaActual,
+      conectada: true,
+      puerto: puertoBalanzaActual,
+      baudRate: protocoloBalanzaActual === 'SYSTEL_PASSER' ? 115200 : 9600,
+      protocolo: protocoloBalanzaActual,
+      timestamp: '2026-11-30T15:00:00Z',
+    })
+  }
+  if (url.pathname === '/api/balanza/puertos' && method === 'GET') {
+    return json({
+      puertos: [
+        { path: 'COM10', friendlyName: 'com0com - serial port emulator (COM10)', manufacturer: 'com0com', serialNumber: null, pnpId: 'CNCA0', esVirtual: true },
+        { path: 'COM11', friendlyName: 'com0com - serial port emulator (COM11)', manufacturer: 'com0com', serialNumber: null, pnpId: 'CNCB0', esVirtual: true },
+      ],
+      protocolos: [
+        { id: 'SYSTEL_CROMA_0707', nombre: 'Protocolo 1 - Systel Croma / Clipse / Bumer (07 07)', descripcion: '', baudRateDefecto: 9600, comandoHex: '07 07', soportaCeroRemoto: false },
+        { id: 'SYSTEL_CROMA_07', nombre: 'Protocolo 2 - Systel Croma / Clipse / Bumer (07)', descripcion: '', baudRateDefecto: 9600, comandoHex: '07', soportaCeroRemoto: false },
+        { id: 'SYSTEL_PASSER', nombre: 'Protocolo 3 - Systel Passer (BA / Z · 115200)', descripcion: '', baudRateDefecto: 115200, comandoHex: '42 41 (BA)', soportaCeroRemoto: true },
+      ],
+      conexionActual: {
+        conectada: modoBalanzaActual === 'SERIE_SYSTEL',
+        puerto: puertoBalanzaActual,
+        protocolo: protocoloBalanzaActual,
+        baudRate: 9600,
+        modo: modoBalanzaActual,
+      },
+    })
+  }
+  if (url.pathname === '/api/balanza/conectar' && method === 'POST') {
+    modoBalanzaActual = 'SERIE_SYSTEL'
+    puertoBalanzaActual = String(b.puerto)
+    protocoloBalanzaActual = String(b.protocolo ?? 'SYSTEL_CROMA_0707')
+    return json({
+      peso: Math.max(0, Number((pesoBalanzaActual - taraBalanzaActual).toFixed(3))),
+      pesoBruto: pesoBalanzaActual,
+      tara: taraBalanzaActual,
+      unidad: 'kg',
+      estable: estableBalanzaActual,
+      modo: modoBalanzaActual,
+      conectada: true,
+      puerto: puertoBalanzaActual,
+      baudRate: protocoloBalanzaActual === 'SYSTEL_PASSER' ? 115200 : 9600,
+      protocolo: protocoloBalanzaActual,
+      tramaCruda: '002450eX',
+      timestamp: '2026-11-30T15:00:00Z',
+    })
+  }
+  if (url.pathname === '/api/balanza/desconectar' && method === 'POST') {
+    modoBalanzaActual = 'SIMULADA'
     return json({
       peso: Math.max(0, Number((pesoBalanzaActual - taraBalanzaActual).toFixed(3))),
       pesoBruto: pesoBalanzaActual,
@@ -41,7 +100,22 @@ function respuesta(path: string, options?: RequestInit) {
       estable: true,
       modo: 'SIMULADA',
       conectada: true,
-      puerto: 'COM1 (Kretz / Systel)',
+      puerto: puertoBalanzaActual,
+      timestamp: '2026-11-30T15:00:00Z',
+    })
+  }
+  if (url.pathname === '/api/balanza/peso' && method === 'GET') {
+    return json({
+      peso: Math.max(0, Number((pesoBalanzaActual - taraBalanzaActual).toFixed(3))),
+      pesoBruto: pesoBalanzaActual,
+      tara: taraBalanzaActual,
+      unidad: 'kg',
+      estable: estableBalanzaActual,
+      modo: modoBalanzaActual,
+      conectada: true,
+      puerto: puertoBalanzaActual,
+      baudRate: protocoloBalanzaActual === 'SYSTEL_PASSER' ? 115200 : 9600,
+      protocolo: protocoloBalanzaActual,
       timestamp: '2026-11-30T15:00:00Z',
     })
   }
@@ -141,6 +215,10 @@ beforeEach(() => {
   ]
   pesoBalanzaActual = 2.45
   taraBalanzaActual = 0
+  modoBalanzaActual = 'SIMULADA'
+  estableBalanzaActual = true
+  puertoBalanzaActual = 'COM1 (Kretz / Systel)'
+  protocoloBalanzaActual = 'SYSTEL_CROMA_0707'
   reiniciarBalanzaLocal(2.45)
   fetchMock = vi.fn((path, options) => Promise.resolve(respuesta(String(path), options)))
   vi.stubGlobal('fetch', fetchMock)
@@ -237,9 +315,62 @@ describe('Sprint 6 · US 43: Autocompletado editable de pesos estimados en fracc
 })
 
 describe('Sprint 6 · US 44: Integración con Balanza Comercial', () => {
-  it('interpreta tramas ASCII estándar de balanzas comerciales (Kretz / Systel)', () => {
+  it('interpreta tramas ASCII estándar y protocolos Systel Croma (07 07 / 07) y Passer (BA)', () => {
     expect(parsearTramaBalanza('ST,GS,+002.450kg\r\n')).toEqual({ peso: 2.45, estable: true })
     expect(parsearTramaBalanza('US,NT,+001.125kg\r\n')).toEqual({ peso: 1.125, estable: false })
+    expect(parsearTramaBalanza('000018eX')).toEqual({ peso: 0.018, estable: true })
+    expect(parsearTramaBalanza('002450iX')).toEqual({ peso: 2.45, estable: false })
+    expect(parsearTramaBalanza('00018e')).toEqual({ peso: 0.018, estable: true })
+    expect(parsearTramaBalanza('0000900kg0000000e')).toEqual({ peso: 0.9, estable: true })
+    expect(parsearTramaBalanza('0000900kg0000000i')).toEqual({ peso: 0.9, estable: false })
+    expect(parsearTramaBalanza('------kg')).toBeNull()
+  })
+
+  it('conecta balanza Systel Croma en puerto COM virtual desde Desposte y permite capturar y sumar pesajes', async () => {
+    pesoBalanzaActual = 10
+    const user = userEvent.setup()
+    mount(<DespostePage />)
+
+    await user.selectOptions(await screen.findByLabelText('Producto'), '1')
+    await user.click(screen.getByRole('button', { name: /Configurar Systel COM/i }))
+    await user.click(await screen.findByRole('button', { name: 'Conectar Systel' }))
+
+    expect(await screen.findByText('SYSTEL COM')).toBeTruthy()
+    expect((await screen.findByTestId('visor-balanza')).textContent).toContain('10 kg')
+
+    await user.click(screen.getByRole('button', { name: /Usar peso en origen/i }))
+    expect((screen.getByLabelText('Kilos a fraccionar') as HTMLInputElement).value).toBe('10')
+
+    // Captura 2 kg en el derivado 1 y luego suma otra bandeja de 1,8 kg desde la balanza
+    pesoBalanzaActual = 2
+    await user.click(screen.getByRole('button', { name: 'Capturar peso de derivado 1 desde balanza' }))
+    expect((screen.getByLabelText('Kilos del derivado 1') as HTMLInputElement).value).toBe('2')
+
+    pesoBalanzaActual = 1.8
+    await user.click(screen.getByRole('button', { name: 'Sumar peso de balanza a derivado 1' }))
+    expect((screen.getByLabelText('Kilos del derivado 1') as HTMLInputElement).value).toBe('3,8')
+  })
+
+  it('bloquea la captura en Caja y mostrador cuando la balanza Systel COM reporta peso INESTABLE', async () => {
+    modoBalanzaActual = 'SERIE_SYSTEL'
+    puertoBalanzaActual = 'COM11'
+    pesoBalanzaActual = 1.75
+    estableBalanzaActual = false
+
+    const user = userEvent.setup()
+    mount(<SalesPage />)
+
+    await user.click(await screen.findByRole('button', { name: /Pollo entero/ }))
+    await user.click(screen.getByRole('button', { name: /Capturar peso de balanza/i }))
+
+    expect(await screen.findByText(/Esperá a que marque ESTABLE para capturar/i)).toBeTruthy()
+    // Conserva la cantidad anterior ('1') sin sobrescribir con un pesaje inestable
+    expect((screen.getByLabelText('Cantidad de Pollo entero') as HTMLInputElement).value).toBe('1')
+
+    // Cuando estabiliza, captura el peso real correctamente
+    estableBalanzaActual = true
+    await user.click(screen.getByRole('button', { name: /Capturar peso de balanza/i }))
+    expect((screen.getByLabelText('Cantidad de Pollo entero') as HTMLInputElement).value).toBe('1,75')
   })
 
   it('captura el peso desde la balanza en Caja y mostrador y cobra el pesaje real', async () => {

@@ -161,7 +161,10 @@ export function DespostePage() {
         actions={<Link className="button" to="/stock">Ver inventario</Link>}
       />
       <BalanzaPanel
-        onAplicarPeso={pesoTexto => handleCantidadChange(pesoTexto)}
+        onAplicarPeso={pesoTexto => {
+          setError('')
+          handleCantidadChange(pesoTexto)
+        }}
         etiquetaAplicar="Usar peso en origen"
       />
       <ErrorCarga error={stock.error} retry={stock.refetch} />
@@ -212,7 +215,11 @@ export function DespostePage() {
                       label="⚖️ Capturar origen"
                       ariaLabel="Capturar peso de origen desde balanza"
                       disabled={saving}
-                      onCapturar={pesoTexto => handleCantidadChange(pesoTexto)}
+                      onError={msg => setError(msg)}
+                      onCapturar={pesoTexto => {
+                        setError('')
+                        handleCantidadChange(pesoTexto)
+                      }}
                     />
                   </div>
                 </div>
@@ -350,16 +357,36 @@ export function DespostePage() {
                         placeholder="Ej. 4,5"
                       />
                     </label>
-                    <div style={{ paddingBottom: '2px' }}>
+                    <div style={{ paddingBottom: '2px', display: 'flex', gap: '4px', alignItems: 'flex-start' }}>
                       <BotonCapturarBalanza
                         label="⚖️ Balanza"
                         ariaLabel={`Capturar peso de derivado ${index + 1} desde balanza`}
                         disabled={saving}
-                        onCapturar={pesoTexto =>
+                        onError={msg => setError(msg)}
+                        onCapturar={pesoTexto => {
+                          setError('')
                           setDerivados(current =>
                             current.map(row => (row.key === d.key ? { ...row, cantidad: pesoTexto } : row)),
                           )
-                        }
+                        }}
+                      />
+                      <BotonCapturarBalanza
+                        label="+ Sumar"
+                        ariaLabel={`Sumar peso de balanza a derivado ${index + 1}`}
+                        title="Suma el peso actual de la balanza al valor acumulado de este corte"
+                        disabled={saving}
+                        onError={msg => setError(msg)}
+                        onCapturar={(_pesoTexto, pesoNumero) => {
+                          setError('')
+                          setDerivados(current =>
+                            current.map(row => {
+                              if (row.key !== d.key) return row
+                              const actualNum = Number(row.cantidad.trim().replace(',', '.'))
+                              const suma = Math.round(((Number.isFinite(actualNum) ? actualNum : 0) + pesoNumero) * 1000) / 1000
+                              return { ...row, cantidad: String(suma).replace('.', ',') }
+                            }),
+                          )
+                        }}
                       />
                     </div>
                     <button
@@ -400,7 +427,12 @@ export function DespostePage() {
                       label="⚖️ Capturar merma"
                       ariaLabel="Capturar peso de merma desde balanza"
                       disabled={saving}
-                      onCapturar={pesoTexto => setMerma(pesoTexto)}
+                      permitirCero
+                      onError={msg => setError(msg)}
+                      onCapturar={pesoTexto => {
+                        setError('')
+                        setMerma(pesoTexto)
+                      }}
                     />
                     {Math.abs(balance) > 1e-6 && kilosOrigenNumero > 0 && (
                       <button

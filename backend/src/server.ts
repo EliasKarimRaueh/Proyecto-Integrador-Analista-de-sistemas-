@@ -13,6 +13,7 @@ import { migratePresentacionPedidos } from 'polleria-database/migrations/present
 import { migrateRecepcionConformidad } from 'polleria-database/migrations/recepcionConformidad';
 import { migrateUsuarios } from 'polleria-database/migrations/usuarios';
 import { asegurarPropietarioInicial } from './services/auth.js';
+import { cerrarBalanzaSerial, inicializarBalanzaDesdeEntorno } from './services/balanza.js';
 
 const PORT = process.env.PORT || 3000;
 
@@ -104,11 +105,19 @@ try {
 
   //Escuchar puerto
   tiempoInicio = Date.now();
+  await inicializarBalanzaDesdeEntorno();
   app.listen(PORT, () => {
     console.log(`Servidor ejecutándose en http://localhost:${PORT}`);
   });
   tiempoFin = Date.now();
   console.log(`Duración para la escucha: ${((tiempoFin - tiempoInicio) / 1000).toFixed(2)} segundos`);
+
+  const liberarBalanzaYSalir = async () => {
+    await cerrarBalanzaSerial().catch(() => {});
+    process.exit(0);
+  };
+  process.once('SIGINT', () => { void liberarBalanzaYSalir(); });
+  process.once('SIGTERM', () => { void liberarBalanzaYSalir(); });
 
 
 } catch (error) {
