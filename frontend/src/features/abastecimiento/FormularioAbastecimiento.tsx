@@ -8,9 +8,74 @@ import { guardarPedido } from '../../shared/services/abastecimiento'
 import { formatearMonto } from '../../shared/lib/money'
 import { errorMensaje, cantidadFormato } from '../../shared/lib/operaciones'
 import type { Proveedor } from '../proveedores/proveedores'
-import { datosLinea, validarLineas, type LineaEditor } from './calculos'
+import type { Product } from '../products/products'
+import { datosLinea, numeroInput, validarLineas, type LineaEditor } from './calculos'
 
 export type InicioFormulario = { proveedorId?: number; pedidoId?: number; recepcionId?: number; lineas?: LineaEditor[] }
+
+const PRESENTACIONES: Record<string, [singular: string, plural: string]> = {
+  KILOS: ['kg', 'kg'],
+  UNIDADES: ['unidad', 'unidades'],
+  CAJONES: ['cajón', 'cajones'],
+  CAJAS: ['caja', 'cajas'],
+  BOLSAS: ['bolsa', 'bolsas'],
+  BULTOS: ['bulto', 'bultos'],
+}
+
+function presentacionTexto(unidadCompra: string | undefined, plural: boolean) {
+  const [singular, pluralTexto] = PRESENTACIONES[unidadCompra ?? ''] ?? ['presentación', 'presentaciones']
+  return plural ? pluralTexto : singular
+}
+
+const cantidadTexto = (n: number) => Number.isFinite(n) ? cantidadFormato(n) : '—'
+
+function LineaPedido({ indice, linea, datos, disponibles, lineas, estimado, onPatch, onRemove }: {
+  indice: number
+  linea: LineaEditor
+  datos: ReturnType<typeof datosLinea>
+  disponibles: Product[]
+  lineas: LineaEditor[]
+  estimado: number
+  onPatch: (cambios: Partial<LineaEditor>) => void
+  onRemove: () => void
+}) {
+  const { producto, cantidadBase } = datos
+  const base = producto?.unit === 'unidad' ? 'un.' : 'kg'
+  const presentacion = presentacionTexto(producto?.unidadCompra, false)
+  const presentaciones = presentacionTexto(producto?.unidadCompra, true)
+  const factorProducto = producto?.factorConversion ?? 1
+  const costoActual = Number(producto?.costoActual ?? 0)
+  const tienePresentacion = !!producto && factorProducto > 1 && producto.unidadCompra !== 'KILOS' && producto.unidadCompra !== 'UNIDADES'
+  const esPresentacion = tienePresentacion && linea.unidad === 'COMPRA'
+  const cantidadPresentacion = numeroInput(linea.cantidad)
+  const costoPresentacion = tienePresentacion ? costoActual * factorProducto : null
+  const cantidadValida = Number.isFinite(cantidadBase) && cantidadBase > 0
+  const conversion = esPresentacion
+    ? `${cantidadTexto(cantidadPresentacion)} ${cantidadPresentacion === 1 ? presentacion : presentaciones} × ${cantidadTexto(datos.factor)} ${base} = ${cantidadTexto(cantidadBase)} ${base}`
+    : `${cantidadTexto(cantidadBase)} ${base}`
+  return <div className="supply-line">
+    <div className="supply-line-head">
+      <div className="supply-line-title">
+        <h3>{producto?.name ?? `Producto ${indice + 1}`}</h3>
+        {producto && (tienePresentacion
+          ? <span className="supply-conversion-chip">1 {presentacion} = {cantidadTexto(factorProducto)} {base}</span>
+          : <span className="supply-conversion-chip subtle">Compra por {base}</span>)}
+      </div>
+      <button className="button supply-remove" type="button" onClick={onRemove}>Quitar producto {indice + 1}</button>
+    </div>
+    <div className="form-grid">
+      <label>Producto {indice + 1}<select aria-label={`Producto ${indice + 1}`} required value={linea.productoId} onChange={e => onPatch({ productoId: e.target.value, cantidad: '1', unidad: 'VENTA' })}><option value="">Seleccionar producto</option>{disponibles.filter(p => p.id === linea.productoId || !lineas.some(otra => otra.productoId === p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      <label>Medir en<select aria-label={`Medir producto ${indice + 1} en`} value={linea.unidad} onChange={e => onPatch({ unidad: e.target.value as LineaEditor['unidad'] })}><option value="VENTA">Venta · {base}</option><option value="COMPRA">Compra · {presentaciones}</option></select></label>
+      <label>Cantidad<input aria-label={`Cantidad producto ${indice + 1}`} required inputMode="decimal" value={linea.cantidad} onChange={e => onPatch({ cantidad: e.target.value })}/><span className="supply-unit-hint">{linea.unidad === 'COMPRA' ? presentaciones : base}</span></label>
+    </div>
+    {producto && <p className="supply-conversion-note" aria-live="polite">{esPresentacion ? `Conversión: ${conversion} de inventario.` : `Cantidad de inventario: ${conversion}.`}</p>}
+    <div className="supply-metrics">
+      <div className="supply-metric"><small>Costo actual</small><strong>{formatearMonto(costoActual)}<span>/{base}</span></strong></div>
+      {tienePresentacion && <div className="supply-metric"><small>Costo por {presentacion}</small><strong>{formatearMonto(costoPresentacion ?? 0)}<span>/{presentacion}</span></strong></div>}
+      <div className="supply-metric supply-estimated"><small>Costo estimado</small><strong className="supply-amount">{formatearMonto(estimado)}</strong><small>{cantidadValida ? `${cantidadTexto(cantidadBase)} ${base} × ${formatearMonto(costoActual)}/${base}` : 'Ingresá una cantidad'}</small></div>
+    </div>
+  </div>
+}
 
 export function FormularioAbastecimiento({ inicio, proveedores, onClose, onGuardado }: { modo: 'pedido'; inicio: InicioFormulario; proveedores: Proveedor[]; onClose: () => void; onGuardado: (id: number) => void }) {
   const [proveedorId, setProveedorId] = useState(String(inicio.proveedorId ?? ''))
@@ -43,7 +108,7 @@ export function FormularioAbastecimiento({ inicio, proveedores, onClose, onGuard
       setError(errorMensaje(fallo)); if (lock.current && (!(fallo instanceof ApiError) || fallo.status >= 500)) setIncierto(true)
     } finally { lock.current = false; setSaving(false) }
   }
-  return <Modal title="Nuevo pedido al proveedor" onClose={onClose} busy={saving}><form onSubmit={enviar}>
+  return <Modal title="Nuevo pedido al proveedor" className="modal-pedido" onClose={onClose} busy={saving}><form onSubmit={enviar}>
     <ErrorCarga error={error}/><ErrorCarga error={productos.error} retry={productos.refetch}/><ErrorCarga error={relaciones.error} retry={relaciones.refetch}/>
     {incierto && <p role="alert">No se pudo confirmar el resultado. Revisá el historial antes de volver a registrar el pedido.</p>}
     <p>La fecha y hora se asignan automáticamente al registrar el pedido.</p>
@@ -51,13 +116,8 @@ export function FormularioAbastecimiento({ inicio, proveedores, onClose, onGuard
       <label>Proveedor<select aria-label="Proveedor" required value={proveedorId} onChange={e => { setProveedorId(e.target.value); setLineas([]) }}><option value="">Seleccionar proveedor</option>{proveedores.filter(p => p.activo).map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
       <div className="supply-lines">{calculadas.map((l, i) => {
         const d = datosLinea(l, productos.data ?? [])
-        return <div className="supply-line" key={i}><div className="form-grid">
-          <label>Producto {i + 1}<select aria-label={`Producto ${i + 1}`} required value={l.productoId} onChange={e => patch(i, { productoId: e.target.value, cantidad: '1', unidad: 'VENTA' })}><option value="">Seleccionar producto</option>{disponibles.filter(p => p.id === l.productoId || !lineas.some(otra => otra.productoId === p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-          <label>Medir en<select aria-label={`Medir producto ${i + 1} en`} value={l.unidad} onChange={e => patch(i, { unidad: e.target.value as LineaEditor['unidad'] })}><option value="VENTA">Venta · {d.producto?.unit ?? 'kg/un.'}</option><option value="COMPRA">Compra · {d.producto?.unidadCompra ?? 'presentación'}</option></select></label>
-          <label>Cantidad<input aria-label={`Cantidad producto ${i + 1}`} required inputMode="decimal" value={l.cantidad} onChange={e => patch(i, { cantidad: e.target.value })}/></label>
-          <div><small>Costo actual por {d.producto?.unit ?? 'unidad de venta'}</small><strong>{formatearMonto(d.producto?.costoActual ?? 0)}</strong></div>
-          <div><small>Costo estimado</small><strong className="supply-amount">{formatearMonto(Number.isFinite(estimado(l)) ? estimado(l) : 0)}</strong><small>{cantidadFormato(d.cantidadBase || 0)} {d.producto?.unit}</small></div>
-        </div><button className="button" type="button" onClick={() => setLineas(actual => actual.filter((_, j) => i !== j))}>Quitar producto {i + 1}</button></div>
+        const valorEstimado = estimado(l)
+        return <LineaPedido key={i} indice={i} linea={l} datos={d} disponibles={disponibles} lineas={lineas} estimado={Number.isFinite(valorEstimado) ? valorEstimado : 0} onPatch={cambios => patch(i, cambios)} onRemove={() => setLineas(actual => actual.filter((_, j) => i !== j))}/>
       })}</div>
       <button className="button" type="button" disabled={!proveedorId || productos.loading || relaciones.loading || lineas.length >= 100} onClick={() => setLineas(actual => [...actual, { productoId: '', cantidad: '1', costo: '0', unidad: 'VENTA' }])}>Agregar producto</button>
       <label className="supply-observations">Observaciones<textarea maxLength={300} value={observaciones} onChange={e => setObservaciones(e.target.value)}/></label>
