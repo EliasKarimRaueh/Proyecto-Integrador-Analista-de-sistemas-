@@ -9,7 +9,8 @@ async function simularApi(page: Page, inactiva = false) {
   await page.route('**/api/**', async route => {
     const req = route.request(), url = new URL(req.url()), path = url.pathname, method = req.method(), b = req.postDataJSON()
     let data: unknown = [], status = 200
-    if (path === '/api/health') data = { status: 'ok' }
+    if (path === '/api/auth/refresh') data = { accessToken: 'test-token', usuario: { id: 1, nombre: 'Ana', apellido: 'Ríos', rol: 'PROPIETARIO', activo: true } }
+    else if (path === '/api/health') data = { status: 'ok' }
     else if (path === '/api/productos') data = [producto]
     else if (path === '/api/productos/1' && method === 'PUT') { control.ultimoProducto = b; Object.assign(producto, b); data = producto }
     else if (path === '/api/proveedores') data = [proveedor]
@@ -22,7 +23,7 @@ async function simularApi(page: Page, inactiva = false) {
       else { oferta = { ...oferta, activo: true, vigente: true, fechaBaja: null, fechaInicio: b.fechaInicio, fechaFin: b.fechaFin }; data = oferta }
     } else if (path === '/api/ofertas/10') data = { ...oferta, productos: componentes, resumen: { subtotalLista: '3000.00', descuento: '300.00', total: '2700.00' } }
     else if (path === '/api/ofertas' && method === 'POST') { oferta = { ...oferta, ...b, id: '11', activo: true, vigente: true }; data = { ...oferta, productos: componentes }; status = 201 }
-    else if (path === '/api/ofertas') data = [oferta]
+    else if (path === '/api/ofertas' || path === '/api/ofertas/vigentes') data = [oferta]
     else if (path === '/api/ventas/cotizacion' || path === '/api/ventas' && method === 'POST') {
       const detalles = b.detalles.map((d: { ofertaId?: number; cantidad: number; despacho?: { productoId: number; cantidadReal: number }[] }) => ({ ...d, nombre: d.ofertaId ? oferta.nombre : producto.name, importeUnitario: d.ofertaId ? '2700.00' : '1000.00', subtotal: ((d.ofertaId ? 2700 : 1000) * d.cantidad).toFixed(2), despacho: d.despacho?.map(p => ({ ...p, nombre: producto.name, unidadVenta: 'KILOS', cantidadPromocional: 3 * d.cantidad })) }))
       const total = detalles.reduce((s: number, d: { subtotal: string }) => s + Number(d.subtotal), 0).toFixed(2)

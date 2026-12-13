@@ -18,6 +18,10 @@ export async function fetchOferta(id: string): Promise<OfertaConProductos> {
   return normalizarDetalle(detalle)
 }
 
+export async function fetchOfertasVigentes(): Promise<Oferta[]> {
+  return apiRequest<Oferta[]>('ofertas/vigentes?limite=1000')
+}
+
 type PayloadOferta = {
   nombre: string
   descripcion: string

@@ -69,9 +69,8 @@ app.use('/api', autenticar);
 
 // NUESTRAS RUTAS DE NEGOCIO
 app.use('/api/productos', productoRoutes); // <-- Conectamos la ruta
-// Precios y ofertas son decisiones comerciales: sólo el propietario las gestiona.
-app.use('/api/precios', soloPropietario, precioRoutes);
-app.use('/api/ofertas', soloPropietario, ofertaRoutes);
+app.use('/api/precios', precioRoutes);
+app.use('/api/ofertas', ofertaRoutes);
 app.use('/api/stock', stockRoutes);
 app.use('/api/ventas', ventaRoutes);
 app.use('/api/proveedores', proveedorRoutes);
@@ -82,7 +81,7 @@ app.use('/api/recepciones', recepcionRoutes);
 app.use('/api/cuentas', cuentaRoutes);
 app.use('/api/pagos', pagoRoutes);
 app.use('/api/balanza', balanzaRoutes);
-app.use('/api/reportes', reporteRoutes);
+app.use('/api/reportes', soloPropietario, reporteRoutes);
 
 app.use((_req, res) => { res.status(404).json({ message: 'Ruta no encontrada.' }); });
 const manejarError: ErrorRequestHandler = (error, _req, res, _next) => {

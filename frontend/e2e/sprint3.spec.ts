@@ -8,7 +8,8 @@ async function simularApi(page: Page) {
   await page.route('**/api/**', async route => {
     const req = route.request(), url = new URL(req.url()), path = url.pathname, method = req.method(), b = req.postDataJSON()
     let data: unknown = []
-    if (path.endsWith('/health')) data = { status: 'ok' }
+    if (path === '/api/auth/refresh') data = { accessToken: 'test-token', usuario: { id: 1, nombre: 'Ana', apellido: 'Ríos', rol: 'PROPIETARIO', activo: true } }
+    else if (path.endsWith('/health')) data = { status: 'ok' }
     else if (path === '/api/proveedores') data = [proveedor]
     else if (path.endsWith('/5/productos')) {
       if (method === 'PUT') asociados = b.productoIds
@@ -23,7 +24,7 @@ async function simularApi(page: Page) {
     else if (path === '/api/precios') data = productos.map(p => ({ productoId: Number(p.id), precioMinorista: '1000.00', precioMayorista: '800.00', activo: true, vigente: true }))
     else if (path === '/api/ofertas' && method === 'POST') {
       oferta = { ...b, id: '10', vigente: true, activo: true, fechaBaja: null, productos: b.productos.map((p: { productoId: number; cantidad: number }) => ({ ...p, nombre: productos.find(i => Number(i.id) === p.productoId)!.name, precioLista: '1000.00', precioOferta: '0.00', unidadVenta: 'KILOS', activo: true })), resumen: { subtotalLista: '2000.00', descuento: '200.00', total: '1800.00' } }; data = oferta
-    } else if (path === '/api/ofertas') data = oferta ? [oferta] : [{ id: '10', nombre: 'Combo del día', descripcion: 'Pollo y cortes', vigente: true, activo: true }]
+    } else if (path === '/api/ofertas' || path === '/api/ofertas/vigentes') data = oferta ? [oferta] : [{ id: '10', nombre: 'Combo del día', descripcion: 'Pollo y cortes', vigente: true, activo: true }]
     else if (path === '/api/ofertas/10') data = oferta
     else if (path === '/api/ventas/productos') data = { rows: productos.map(p => ({ id: Number(p.id), codigo: p.code, nombre: p.name, unidadVenta: 'KILOS', stockActual: 20 })), count: 2 }
     await route.fulfill({ status: method === 'POST' ? 201 : 200, contentType: 'application/json', body: JSON.stringify(data) })

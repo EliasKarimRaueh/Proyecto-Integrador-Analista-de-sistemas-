@@ -71,6 +71,7 @@ export type BalanzaPanelProps = {
   etiquetaAplicar?: string
   compact?: boolean
   permitirCero?: boolean
+  mostrarConexionUsbCom?: boolean
 }
 
 export function BalanzaPanel({
@@ -78,6 +79,7 @@ export function BalanzaPanel({
   etiquetaAplicar = 'Aplicar peso leído',
   compact = false,
   permitirCero = false,
+  mostrarConexionUsbCom = true,
 }: BalanzaPanelProps) {
   const [lectura, setLectura] = useState<EstadoBalanza>(() => obtenerLecturaActualBalanza())
   const [pesoPlatoInput, setPesoPlatoInput] = useState<string>(() =>
@@ -578,10 +580,10 @@ export function BalanzaPanel({
               color: conectadoCom ? '#dcfce7' : undefined,
             }}
           >
-            {conectadoCom ? `COM ${lectura.puerto} ▾` : 'Configurar Systel COM ▾'}
+            {conectadoCom ? `COM ${lectura.puerto} ▾` : 'Conectar Balanza ▾'}
           </button>
 
-          {soportaWebSerial() && !conectadoCom && (
+          {mostrarConexionUsbCom && soportaWebSerial() && !conectadoCom && (
             <button
               type="button"
               className="button"

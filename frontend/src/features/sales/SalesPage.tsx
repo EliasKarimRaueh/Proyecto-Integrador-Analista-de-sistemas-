@@ -7,7 +7,7 @@ import { useApiResource } from '../../shared/hooks/useApiResource'
 import { formatearMonto } from '../../shared/lib/money'
 import { cantidadInput, cantidadFormato, unidadCorta, errorMensaje } from '../../shared/lib/operaciones'
 import { buscarProductosCaja, fetchCategoriasCaja, cotizar, confirmarVenta, type Unidad, type ListaPrecio, type VentaCompleta, type LineaVenta } from '../../shared/services/operaciones'
-import { fetchOferta, fetchOfertas } from '../../shared/services/ofertas'
+import { fetchOferta, fetchOfertasVigentes } from '../../shared/services/ofertas'
 import { fetchPreciosVigentes } from '../../shared/services/precios'
 import { ApiError } from '../../shared/services/api'
 import { normalize } from '../products/products'
@@ -39,7 +39,7 @@ export function SalesPage() {
   const submitLock = useRef(false), searchRef = useRef<HTMLInputElement>(null)
   useEffect(() => { const timeout = setTimeout(() => { setQuery(search); setPage(1) }, 200); return () => clearTimeout(timeout) }, [search])
   const productos = useApiResource(() => buscarProductosCaja(query, page, undefined, { categoria, orden }), `${query}:${categoria}:${orden}:${page}`)
-  const categorias = useApiResource(fetchCategoriasCaja), ofertas = useApiResource(fetchOfertas), precios = useApiResource(fetchPreciosVigentes)
+  const categorias = useApiResource(fetchCategoriasCaja), ofertas = useApiResource(fetchOfertasVigentes), precios = useApiResource(fetchPreciosVigentes)
   const precioPorId = new Map((precios.data ?? []).map(p => [p.productoId, p]))
   function payload(exigirPeso: boolean): LineaVenta[] {
     return items.map(item => {
@@ -88,6 +88,7 @@ export function SalesPage() {
   return <section><Encabezado title="Caja y mostrador" description="Cobrá productos y promociones registrando el pesaje real despachado." actions={<Link className="button" to="/ventas">Historial de ventas</Link>}/>
     <BalanzaPanel
       compact
+      mostrarConexionUsbCom={false}
       onAplicarPeso={ultimoItemPesable ? pesoTexto => aplicarPesoAItem(ultimoItemPesable.key, pesoTexto) : undefined}
       etiquetaAplicar="Aplicar peso al carrito"
     />

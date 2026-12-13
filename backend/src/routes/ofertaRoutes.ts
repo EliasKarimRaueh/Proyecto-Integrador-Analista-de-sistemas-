@@ -1,5 +1,6 @@
 // backend/src/routes/ofertaRoutes.ts
 import { Router } from 'express';
+import { soloPropietario } from '../middlewares/auth.js';
 import {
   actualizarPrecioEnOferta, createOferta, desactivarOferta, getOferta, getOfertas,
   getOfertasDeProducto, getOfertasVigentes, getProductosDeOferta, quitarProductoDeOferta,
@@ -13,6 +14,11 @@ const router = Router();
 // GET /vigentes caería en parseId('vigentes') y devolvería un 400.
 router.get('/vigentes', getOfertasVigentes);
 
+// Caja consulta los componentes y el precio de cada combo.
+router.get('/:id', getOferta);
+
+router.use(soloPropietario);
+
 // Ofertas de un producto. La ruta literal /productos también precede
 // a /:id/productos para que /ofertas/productos/5 no se confunda.
 router.get('/productos/:productoId', getOfertasDeProducto);
@@ -20,7 +26,6 @@ router.get('/productos/:productoId', getOfertasDeProducto);
 router.get('/', getOfertas);
 router.post('/', createOferta);
 
-router.get('/:id', getOferta);
 router.put('/:id', updateOferta);
 router.delete('/:id', desactivarOferta);
 router.put('/:id/reactivar', activarOferta);

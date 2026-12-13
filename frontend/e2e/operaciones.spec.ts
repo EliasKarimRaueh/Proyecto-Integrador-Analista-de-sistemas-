@@ -9,10 +9,11 @@ async function apiSimulada(page: Page) {
     const request = route.request(), url = new URL(request.url()), body = request.postDataJSON()
     const precios = productos.map(p => ({ id: String(p.id), productoId: p.id, precioMinorista: '4500.00', precioMayorista: '3900.00', activo: true, vigente: true, fechaDesde: '2026-01-01', fechaHasta: null }))
     let response: unknown = []
-    if (url.pathname.endsWith('/health')) response = { status: 'ok' }
+    if (url.pathname === '/api/auth/refresh') response = { accessToken: 'test-token', usuario: { id: 2, nombre: 'Ana', apellido: 'Ríos', rol: 'EMPLEADO', activo: true } }
+    else if (url.pathname.endsWith('/health')) response = { status: 'ok' }
     else if (url.pathname === '/api/stock') response = productos
     else if (url.pathname === '/api/precios') response = precios
-    else if (url.pathname === '/api/ofertas') response = [{ id: '10', nombre: 'Combo familiar', vigente: true, activo: true, descripcion: 'Pollo y cortes frescos' }]
+    else if (url.pathname === '/api/ofertas/vigentes') response = [{ id: '10', nombre: 'Combo familiar', vigente: true, activo: true, descripcion: 'Pollo y cortes frescos' }]
     else if (url.pathname === '/api/ventas/productos') response = { rows: productos, count: productos.length }
     else if (url.pathname === '/api/productos') response = productos.map(p => ({ id: String(p.id), code: p.codigo, name: p.nombre, unit: p.unidadVenta === 'KILOS' ? 'kg' : 'unidad', category: 'Fresco', active: true, description: '' }))
     else if (url.pathname === '/api/stock/fraccionamientos') response = { operacionId: 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', movimientos: [], merma: body.merma }
