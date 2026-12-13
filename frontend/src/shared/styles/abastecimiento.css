@@ -54,4 +54,44 @@
   font-size: 13px;
   color: #17243b;
 }
-@media (max-width: 700px) { .supply-toolbar { flex-direction: column; align-items: stretch; } .supply-filters label { width: 100%; } }
+
+/* Nuevo pedido: cada producto muestra su presentación, conversión y costos. */
+.modal.modal-pedido { width: min(760px, calc(100% - 32px)); }
+.supply-line-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: .35rem; }
+.supply-line-title { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }
+.supply-line-title h3 { margin: 0; overflow-wrap: anywhere; }
+.supply-conversion-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  border: 1px solid #f0d478;
+  background: #fff4cc;
+  color: #6b4d00;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.supply-conversion-chip.subtle { border-color: #dfe4eb; background: #eef1f5; color: #5b6678; font-weight: 600; }
+.supply-remove { flex-shrink: 0; }
+.supply-line .form-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, .9fr); margin: .75rem 0 0; gap: .85rem 1rem; }
+.supply-line .form-grid label { gap: .35rem; }
+.supply-unit-hint { font-size: 11px; font-weight: 600; color: #7f8b9d; }
+.supply-conversion-note { margin: .6rem 0 0; padding: .45rem .6rem; border-radius: 6px; background: #f1f5f9; color: #445166; font-size: 12px; }
+.supply-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .65rem; margin-top: .65rem; }
+.supply-metric { display: grid; align-content: start; gap: .15rem; padding: .6rem .7rem; border: 1px solid #e3e5e9; border-radius: 8px; background: #fff; }
+.supply-metric small { color: #68768b; font-size: 11px; }
+.supply-metric strong { font-size: 16px; color: #17243b; }
+.supply-metric strong span { margin-left: .15rem; font-size: 11px; font-weight: 600; color: #7f8b9d; }
+.supply-metric.supply-estimated { border-color: #f0d478; background: #fffdf5; }
+.supply-estimated .supply-amount { font-size: 19px; }
+@media (max-width: 700px) {
+  .supply-toolbar { flex-direction: column; align-items: stretch; }
+  .supply-filters label { width: 100%; }
+  .supply-line-head { flex-direction: column; align-items: stretch; }
+  .supply-remove { width: 100%; }
+  .supply-line .form-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 460px) {
+  .supply-line .form-grid { grid-template-columns: 1fr; }
+}
