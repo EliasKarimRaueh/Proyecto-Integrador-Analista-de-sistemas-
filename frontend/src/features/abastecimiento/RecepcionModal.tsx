@@ -69,12 +69,17 @@ export function RecepcionModal({ pedido, onClose, onGuardado }: { pedido: Pedido
     {totalAceptado === 0 && <p role="alert">No hay mercadería aceptada. Si se rechazó todo el pedido, cancelalo desde la pestaña de pedidos.</p>}
     {incierto && <p role="alert">No se pudo confirmar el resultado. Revisá el historial de recepciones antes de volver a registrarla.</p>}
     <fieldset className="operation-fieldset" disabled={saving || incierto}>
-      <div className="supply-lines">{lineas.map((l, i) => { const d = datos(l); return <div className="supply-line" key={l.productoId}><h3>{d.nombre}</h3><p>Pedido: {cantidadFormato(d.pedida)} {d.unit === 'unidad' ? 'un.' : 'kg'}</p><div className="form-grid">
+      <div className="supply-lines">{lineas.map((l, i) => { const d = datos(l), u = d.unit === 'unidad' ? 'un.' : 'kg'; return <div className="supply-line" key={l.productoId}><h3>{d.nombre}</h3><p>Pedido: {cantidadFormato(d.pedida)} {d.unit === 'unidad' ? 'un.' : 'kg'}</p><div className="form-grid">
         <label>Presentación<select aria-label={`Presentación producto ${i + 1}`} value={l.presentacion} onChange={e => { const p = e.target.value; patch(i, { presentacion: p, factor: p === 'KILOS' || p === 'UNIDAD' ? '1' : String(d.producto?.factorConversion ?? 1) }) }}>{[d.unit === 'unidad' ? 'UNIDAD' : 'KILOS', 'CAJON', 'CAJA', 'BOLSA', 'BULTO'].map(p => <option key={p}>{p}</option>)}</select></label>
         <label>Cantidad aceptada<input aria-label={`Cantidad aceptada producto ${i + 1}`} inputMode="decimal" value={l.cantidad} onChange={e => patch(i, { cantidad: e.target.value })}/></label>
         <label>Cantidad rechazada<input aria-label={`Cantidad rechazada producto ${i + 1}`} inputMode="decimal" value={l.rechazado} onChange={e => patch(i, { rechazado: e.target.value })}/></label>
         <label>Equivalencia por presentación<input aria-label={`Factor producto ${i + 1}`} disabled={l.presentacion === 'KILOS' || l.presentacion === 'UNIDAD'} inputMode="decimal" value={l.factor} onChange={e => patch(i, { factor: e.target.value })}/></label>
-      </div><p aria-live="polite">Aceptado: {cantidadFormato(d.aceptada)} {d.unit === 'unidad' ? 'un.' : 'kg'} · Rechazado: {cantidadFormato(d.rechazada)} · {d.sobrante > 0 ? `Sobrante: ${cantidadFormato(d.sobrante)}` : `Faltante: ${cantidadFormato(d.faltante)}`} · Ingresa al inventario: {cantidadFormato(d.aceptada)} {d.unit === 'unidad' ? 'un.' : 'kg'}</p>
+      </div><div className="supply-metrics" aria-live="polite">
+        <div className="supply-metric"><small>Aceptado</small><strong>{cantidadFormato(d.aceptada)} <span>{u}</span></strong></div>
+        <div className={`supply-metric${d.rechazada > 0 ? ' is-warning' : ''}`}><small>Rechazado</small><strong>{cantidadFormato(d.rechazada)} <span>{u}</span></strong></div>
+        <div className={`supply-metric${d.faltante > 0 ? ' is-danger' : d.sobrante > 0 ? ' is-warning' : ''}`}><small>Faltante / sobrante</small><strong>{d.sobrante > 0 ? `Sobrante: ${cantidadFormato(d.sobrante)} ${u}` : d.faltante > 0 ? `Faltante: ${cantidadFormato(d.faltante)} ${u}` : 'Sin diferencias'}</strong></div>
+        <div className="supply-metric is-stock"><small>Ingresa al inventario</small><strong>{cantidadFormato(d.aceptada)} <span>{u}</span></strong></div>
+      </div>
       {(d.faltante > 0 || d.rechazada > 0 || d.sobrante > 0) && <label>Motivo de la diferencia<input aria-label={`Motivo producto ${i + 1}`} maxLength={200} value={l.motivo} onChange={e => patch(i, { motivo: e.target.value })}/></label>}
       {!pedido.detalles.some(p => p.productoId === l.productoId) && <button className="button" type="button" onClick={() => setLineas(actual => actual.filter(p => p.productoId !== l.productoId))}>Quitar producto extra</button>}
       </div> })}</div>
