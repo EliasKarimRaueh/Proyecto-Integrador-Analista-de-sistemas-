@@ -69,6 +69,17 @@
   color: #17243b;
 }
 
+/* Forma de pago fija: proveedor sin cuenta corriente, sin flecha de desplegable. */
+.form-grid select.supply-fixed-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: #f1f5f9;
+  color: #445166;
+  border-color: #e3e8f0;
+  cursor: default;
+  padding-right: .8rem;
+}
+
 /* Nuevo pedido: cada producto muestra su presentación, conversión y costos. */
 .modal.modal-pedido { width: min(760px, calc(100% - 32px)); }
 .supply-line-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: .35rem; }
