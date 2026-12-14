@@ -80,7 +80,7 @@ export function RecepcionModal({ pedido, onClose, onGuardado }: { pedido: Pedido
         <div className={`supply-metric${d.faltante > 0 ? ' is-danger' : d.sobrante > 0 ? ' is-warning' : ''}`}><small>Faltante / sobrante</small><strong>{d.sobrante > 0 ? `Sobrante: ${cantidadFormato(d.sobrante)} ${u}` : d.faltante > 0 ? `Faltante: ${cantidadFormato(d.faltante)} ${u}` : 'Sin diferencias'}</strong></div>
         <div className="supply-metric is-stock"><small>Ingresa al inventario</small><strong>{cantidadFormato(d.aceptada)} <span>{u}</span></strong></div>
       </div>
-      {(d.faltante > 0 || d.rechazada > 0 || d.sobrante > 0) && <label>Motivo de la diferencia<input aria-label={`Motivo producto ${i + 1}`} maxLength={200} value={l.motivo} onChange={e => patch(i, { motivo: e.target.value })}/></label>}
+      {(d.faltante > 0 || d.rechazada > 0 || d.sobrante > 0) && <label className="supply-difference-reason">Motivo de la diferencia<input aria-label={`Motivo producto ${i + 1}`} maxLength={200} value={l.motivo} onChange={e => patch(i, { motivo: e.target.value })}/></label>}
       {!pedido.detalles.some(p => p.productoId === l.productoId) && <button className="button" type="button" onClick={() => setLineas(actual => actual.filter(p => p.productoId !== l.productoId))}>Quitar producto extra</button>}
       </div> })}</div>
       <div className="form-grid"><label>Producto no incluido en el pedido<select aria-label="Producto adicional recibido" value={extra} onChange={e => setExtra(e.target.value)}>
