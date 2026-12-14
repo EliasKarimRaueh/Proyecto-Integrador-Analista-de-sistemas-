@@ -111,12 +111,14 @@
 .supply-metric.supply-estimated { border-color: #f0d478; background: #fffdf5; }
 .supply-estimated .supply-amount { font-size: 19px; }
 /* Recepción: resumen por producto con jerarquía visual. */
-.supply-metric.is-warning { border-color: #f0d478; background: #fffdf5; }
-.supply-metric.is-warning strong { color: #6b4d00; }
-.supply-metric.is-danger { border-color: #f3c2bd; background: #fdf3f2; }
-.supply-metric.is-danger strong { color: #ad302b; }
-.supply-metric.is-stock { border-color: #bfe3cc; background: #f2fbf5; }
-.supply-metric.is-stock strong { color: #176444; }
+.supply-metric.is-warning { border-color: #e9c766; background: #fff4d6; box-shadow: inset 3px 0 0 #d9a520; }
+.supply-metric.is-warning strong { color: #7a5600; }
+.supply-metric.is-danger { border-color: #e7a8a2; background: #fdeceb; box-shadow: inset 3px 0 0 #c0392b; }
+.supply-metric.is-danger strong { color: #a12622; }
+.supply-metric.is-stock { border-color: #9fd4b2; background: #e9f7ee; box-shadow: inset 3px 0 0 #2e9e63; }
+.supply-metric.is-stock strong { color: #14653f; }
+.supply-difference-reason { display: flex; flex-direction: column; gap: .45rem; margin-top: .75rem; font-size: 12px; font-weight: 600; color: #445166; }
+.supply-difference-reason input { height: 42px; padding: 0 .8rem; border: 1px solid #dfe5ec; border-radius: 8px; background: #fff; color: #263550; }
 @media (max-width: 700px) {
   .supply-toolbar { flex-direction: column; align-items: stretch; }
   .supply-filters > label, .supply-filters > .supply-search { flex-basis: 100%; }
