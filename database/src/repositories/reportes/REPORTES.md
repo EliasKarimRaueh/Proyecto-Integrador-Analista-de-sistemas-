@@ -324,9 +324,9 @@ La primera observación de cada producto/unidad no tiene variación (`null`). No
 
 `obtenerCumplimientoPedidos(filtros)` compara las cantidades solicitadas en `DetallePedido` con las cantidades aceptadas registradas en `DetalleRecepcion`.
 
-La cantidad recibida se toma de `DetalleRecepcion.cantidadBase`. La cantidad solicitada se convierte a unidad base mediante el factor de conversión registrado en el detalle del pedido. Si no existe un factor válido, se informa que el ítem no es comparable y no se fabrica una diferencia.
+Se compara `DetalleRecepcion.cantidadBase` con `DetallePedido.cantidad`, que ya está en unidad base. Por producto se limita el cumplimiento al 100 % para que una entrega excedente no compense un faltante de otro producto. El porcentaje del pedido es el promedio de sus productos comparables.
 
-Devuelve información por pedido y detalle, incluyendo cantidades solicitadas/recibidas, diferencia y porcentaje de cumplimiento cuando es calculable.
+El servicio de compras agrupa los pedidos vinculados a compras del período por proveedor y promedia los porcentajes de los pedidos evaluables. Informa cuántos pedidos se incluyeron y cuántos pudieron evaluarse. Sin recepción, el pedido no participa del promedio.
 
 ### Tipos internos relevantes
 
@@ -480,8 +480,7 @@ Esta valorización es distinta del costo histórico utilizado para calcular la r
 - Calcula consumo del período y consumo diario promedio.
 - Calcula días de cobertura como stock actual dividido por consumo diario promedio.
 - No fabrica una predicción cuando no existe consumo: los días de cobertura y el riesgo quedan `null`.
-- El código inspeccionado filtra productos con reposición semanal para este reporte.
-- Los productos con reposición por stock mínimo no reciben esta proyección.
+- Para reposición diaria o semanal, el riesgo se determina comparando la cobertura con uno o siete días, respectivamente. Para reposición por mínimo, se compara el stock actual con el mínimo configurado.
 
 El resultado se ordena por menor cobertura; los productos sin cobertura calculable quedan al final. La respuesta se pagina.
 
@@ -540,12 +539,13 @@ La conversión debe respetar las unidades registradas en `DetalleCompra` y la in
 
 `obtenerEstadisticasRecepciones(filtros, transaction)`:
 
-- Consulta recepciones dentro del período.
+- Consulta recepciones dentro del período y aplica el filtro opcional `proveedorId`.
 - Cuenta recepciones `COMPLETA` y `CON_DIFERENCIAS`.
 - Calcula porcentajes de conformidad.
 - Para recepciones vinculadas a un pedido, recupera el pedido y compara `Pedido.fechaHora` con `Recepcion.fechaHora`.
 - Calcula duración en horas/días y estadísticas promedio con datos válidos.
 - Descarta tiempos negativos y casos sin fechas necesarias.
+- Devuelve también la cantidad de entregas válidas y el promedio de horas por proveedor, de menor a mayor demora.
 
 El indicador de recepción sin diferencias se basa en el campo `Recepcion.conformidad`, no en inferencias a partir de importes o estados de compra.
 

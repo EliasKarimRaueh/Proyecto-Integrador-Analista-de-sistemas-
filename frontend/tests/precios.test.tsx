@@ -292,3 +292,5 @@ describe('Columna de precios del catálogo', () => {
     expect((await screen.findByRole('dialog')).textContent).toContain('Sin precio')
   })
 })
+
+vi.mock('../src/shared/hooks/useAuth', () => ({ useAuth: () => ({ usuario: { rol: 'PROPIETARIO' } }) }))

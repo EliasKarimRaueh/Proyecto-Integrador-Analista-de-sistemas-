@@ -92,6 +92,7 @@ function crearReportesRepositoryMock() {
       obtenerValorizacionPorTipoProducto: jest.fn().mockResolvedValue([
         { tipoProductoId: 1, cantidadProductos: 12, valorInventario: 250000 }
       ]),
+      obtenerProductosSinMovimiento: jest.fn().mockResolvedValue({ rows: [{ productoId: 20, nombre: 'Patas' }] }),
       obtenerCoberturaStock: jest.fn().mockResolvedValue({
         rows: [
           {
@@ -531,7 +532,8 @@ describe('Sprint 6 - Balanza, Alertas y Reportes (US 44, US 45, US 46, US 47)', 
           resumenStock: expect.objectContaining({ cantidadProductos: 12 }),
           valorizacion: expect.objectContaining({ valorTotal: 250000 }),
           valorizacionPorTipo: expect.any(Array),
-          cobertura: expect.objectContaining({ count: 1 }),
+          cobertura: expect.objectContaining({ count: 1, datos: [expect.objectContaining({ consumoTotalPeriodo: 84 })] }),
+          productosSinMovimiento: [expect.objectContaining({ productoId: 20 })],
           riesgoQuiebre: expect.any(Array),
           evolucionMovimientos: expect.any(Array),
           alertas: expect.objectContaining({
@@ -572,6 +574,9 @@ describe('Sprint 6 - Balanza, Alertas y Reportes (US 44, US 45, US 46, US 47)', 
       );
       const body = res.json.mock.calls[0]?.[0];
       expect(body.productosMasComprados).toHaveLength(1);
+      expect(repoMock.estadisticas.obtenerEstadisticasRecepciones).toHaveBeenCalledWith(expect.objectContaining({ proveedorId: 5 }));
+      expect(body.cumplimientoPedidos[0]).toMatchObject({ proveedorId: 5, cantidadPedidos: 1, porcentajeCumplimientoGlobal: 96.5 });
+      expect(body.evolucionCostos[0].costoUnitario).toBe(body.evolucionCostos[0].importeUnitario);
       expect(body.evolucionCostos).toHaveLength(2);
       expect(
         body.evolucionCostos.every((c: { productoId: number }) => c.productoId === 10)

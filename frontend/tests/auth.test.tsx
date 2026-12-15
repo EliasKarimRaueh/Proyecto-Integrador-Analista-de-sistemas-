@@ -4,8 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { AuthProvider } from '../src/features/auth/AuthProvider'
+import { AuthCallbackPage } from '../src/features/auth/AuthCallbackPage'
 import { LoginPage } from '../src/features/auth/LoginPage'
+import { RecuperarPasswordPage } from '../src/features/auth/RecuperarPasswordPage'
 import { RequireAuth, RequireRole } from '../src/features/auth/RequireAuth'
+import { RestablecerPasswordPage } from '../src/features/auth/RestablecerPasswordPage'
 import { AppLayout } from '../src/shared/components/AppLayout'
 import { useApiResource } from '../src/shared/hooks/useApiResource'
 import { useAuth } from '../src/shared/hooks/useAuth'
@@ -28,6 +31,9 @@ let sesion: { token: string; usuario: Usuario } | null
 let credencialesInvalidas: boolean
 let usuarioInactivo: boolean
 let refreshFalla: boolean
+let googleNoConfigurado: boolean
+let googleNoAutorizado: boolean
+let googleUsuario: Usuario
 
 beforeEach(() => {
   hayCookie = false
@@ -35,7 +41,11 @@ beforeEach(() => {
   credencialesInvalidas = false
   usuarioInactivo = false
   refreshFalla = false
+  googleNoConfigurado = false
+  googleNoAutorizado = false
+  googleUsuario = empleado
   guardarTokenEnMemoria(null)
+  window.sessionStorage.clear()
 
   fetchMock = vi.fn((input: string | URL | Request, options?: RequestInit) => {
     const url = new URL(String(input), 'http://localhost')
@@ -51,6 +61,30 @@ beforeEach(() => {
       sesion = { token: 'token-login', usuario: propietario }
       hayCookie = true
       return json({ accessToken: sesion.token, usuario: sesion.usuario })
+    }
+    if (url.pathname === '/api/auth/google/url') {
+      if (googleNoConfigurado) {
+        return json({ message: 'El inicio de sesión con Google no está configurado en el servidor.' }, 503)
+      }
+      return json({ url: 'https://supa.example.com/auth/v1/authorize?provider=google' })
+    }
+    if (url.pathname === '/api/auth/google') {
+      if (googleNoAutorizado) {
+        return json({
+          message: 'Tu cuenta de Google no está registrada en el sistema. Pedile al propietario que dé de alta tu correo.',
+        }, 403)
+      }
+      sesion = { token: 'token-google-app', usuario: googleUsuario }
+      hayCookie = true
+      return json({ accessToken: sesion.token, usuario: sesion.usuario })
+    }
+    if (url.pathname === '/api/auth/recuperar-contrasena') {
+      return json({
+        message: 'Si el correo está registrado y activo, recibirás un enlace para restablecer tu contraseña.',
+      })
+    }
+    if (url.pathname === '/api/auth/restablecer-contrasena') {
+      return json({ message: 'Contraseña actualizada correctamente. Ya podés iniciar sesión.' })
     }
     if (url.pathname === '/api/auth/logout') {
       hayCookie = false
@@ -80,6 +114,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   guardarTokenEnMemoria(null)
+  window.sessionStorage.clear()
 })
 
 function Inicio() {
@@ -122,6 +157,9 @@ function Harness({ ruta = '/productos', pagina = <AreaProtegida />, conAdmin = f
       <AuthProvider>
         <Routes>
           <Route path="login" element={<LoginPage />} />
+          <Route path="recuperar-contrasena" element={<RecuperarPasswordPage />} />
+          <Route path="restablecer-contrasena" element={<RestablecerPasswordPage />} />
+          <Route path="auth/callback" element={<AuthCallbackPage />} />
           <Route element={<RequireAuth><Outlet /></RequireAuth>}>
             <Route path="productos" element={pagina} />
             <Route path="pedidos" element={pagina} />
@@ -230,4 +268,84 @@ it('muestra el enlace de usuarios y el operador sólo según el rol', async () =
   expect(await screen.findByText('Juan López')).toBeTruthy()
   expect(screen.queryByRole('link', { name: /Usuarios/ })).toBeNull()
   await waitFor(() => expect(screen.getByText('Juan López')).toBeTruthy())
+})
+
+it('navega desde "¿Olvidaste tu contraseña?" y envía la solicitud de recuperación', async () => {
+  const user = userEvent.setup()
+  render(<Harness ruta="/login" />)
+  await user.type(await screen.findByLabelText('Identificador'), 'dueno@gmail.com')
+  await user.click(screen.getByRole('link', { name: '¿Olvidaste tu contraseña?' }))
+
+  const inputEmail = await screen.findByLabelText('Correo electrónico') as HTMLInputElement
+  expect(inputEmail.value).toBe('dueno@gmail.com')
+  await user.click(screen.getByRole('button', { name: 'Enviar enlace de recuperación' }))
+
+  expect(await screen.findByRole('status').then(node => node.textContent)).toContain('recibirás un enlace')
+  const llamada = fetchMock.mock.calls.find(([url]) => String(url) === '/api/auth/recuperar-contrasena')!
+  expect(JSON.parse(String(llamada[1].body))).toMatchObject({ email: 'dueno@gmail.com' })
+})
+
+it('valida y completa el restablecimiento de contraseña desde el enlace de recuperación', async () => {
+  const user = userEvent.setup()
+  render(<Harness ruta="/restablecer-contrasena#access_token=tok-rec&type=recovery" />)
+
+  await user.type(await screen.findByLabelText('Nueva contraseña'), 'corta')
+  await user.type(screen.getByLabelText('Confirmar contraseña'), 'corta')
+  await user.click(screen.getByRole('button', { name: 'Guardar nueva contraseña' }))
+  expect(await screen.findByRole('alert').then(n => n.textContent)).toContain('8 y 72')
+
+  await user.clear(screen.getByLabelText('Nueva contraseña'))
+  await user.clear(screen.getByLabelText('Confirmar contraseña'))
+  await user.type(screen.getByLabelText('Nueva contraseña'), 'NuevaClave123')
+  await user.type(screen.getByLabelText('Confirmar contraseña'), 'OtraClave123')
+  await user.click(screen.getByRole('button', { name: 'Guardar nueva contraseña' }))
+  expect(await screen.findByRole('alert').then(n => n.textContent)).toContain('no coinciden')
+
+  await user.clear(screen.getByLabelText('Confirmar contraseña'))
+  await user.type(screen.getByLabelText('Confirmar contraseña'), 'NuevaClave123')
+  await user.click(screen.getByRole('button', { name: 'Guardar nueva contraseña' }))
+
+  expect(await screen.findByRole('status').then(n => n.textContent)).toContain('Contraseña actualizada')
+  const llamada = fetchMock.mock.calls.find(([url]) => String(url) === '/api/auth/restablecer-contrasena')!
+  expect(JSON.parse(String(llamada[1].body))).toEqual({ accessToken: 'tok-rec', password: 'NuevaClave123' })
+})
+
+it('muestra error claro cuando el enlace de recuperación está vencido', async () => {
+  render(<Harness ruta="/restablecer-contrasena#error=access_denied&error_code=otp_expired" />)
+  expect(await screen.findByRole('alert').then(n => n.textContent)).toContain('venció')
+  expect(screen.getByRole('link', { name: 'Solicitar nuevo enlace' })).toBeTruthy()
+})
+
+it('solicita la URL de Google OAuth y muestra error si el backend devuelve 503', async () => {
+  const user = userEvent.setup()
+  googleNoConfigurado = true
+  render(<Harness ruta="/login" />)
+  await user.click(await screen.findByRole('button', { name: 'Continuar con Google' }))
+  expect(await screen.findByRole('alert').then(n => n.textContent)).toContain('no está configurado')
+  expect(fetchMock.mock.calls.some(([url]) => String(url).startsWith('/api/auth/google/url'))).toBe(true)
+})
+
+it('intercambia el token de Google en /auth/callback e inicia sesión con el rol del usuario', async () => {
+  window.sessionStorage.setItem('avixsoft_oauth_destino', '/pedidos')
+  window.sessionStorage.setItem('avixsoft_oauth_recordarme', 'true')
+  render(<Harness ruta="/auth/callback#access_token=tok-google&token_type=bearer" />)
+
+  expect(await screen.findByRole('heading', { name: 'Área protegida' })).toBeTruthy()
+  expect(screen.getByTestId('usuario').textContent).toBe('Juan')
+  expect(screen.getByTestId('token').textContent).toBe('token-google-app')
+  const llamada = fetchMock.mock.calls.find(([url]) => String(url) === '/api/auth/google')!
+  expect(JSON.parse(String(llamada[1].body))).toEqual({ accessToken: 'tok-google', recordarme: true })
+})
+
+it('muestra error 403 en /auth/callback cuando la cuenta de Google no está autorizada', async () => {
+  googleNoAutorizado = true
+  render(<Harness ruta="/auth/callback#access_token=tok-desconocido&token_type=bearer" />)
+  expect(await screen.findByRole('alert').then(n => n.textContent)).toContain('no está registrada')
+  expect(screen.getByRole('link', { name: 'Volver al inicio de sesión' })).toBeTruthy()
+})
+
+it('redirige desde /auth/callback hacia /restablecer-contrasena cuando llega type=recovery', async () => {
+  render(<Harness ruta="/auth/callback#access_token=tok-rec&type=recovery" />)
+  expect(await screen.findByRole('heading', { name: 'Crear nueva contraseña' })).toBeTruthy()
+  expect(screen.getByLabelText('Nueva contraseña')).toBeTruthy()
 })

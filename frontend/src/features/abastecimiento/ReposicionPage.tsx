@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Encabezado, ErrorCarga, EstadoStock, Paginacion, Vacio } from '../../shared/components/OperacionesUI'
 import { useApiResource } from '../../shared/hooks/useApiResource'
-import { fetchProveedores } from '../../shared/services/proveedores'
+import { fetchProveedoresPedido } from '../../shared/services/proveedores'
 import { guardarHabitual, listarAbastecimiento, type ProductoAbastecimiento } from '../../shared/services/abastecimiento'
 import { cantidadFormato, unidadCorta, errorMensaje } from '../../shared/lib/operaciones'
 import { Icon } from '../../shared/components/Icon'
@@ -15,7 +15,7 @@ export function ReposicionPage() {
   const [proximos, setProximos] = useState(true), [soloHabitual, setSoloHabitual] = useState(false)
   const [normales, setNormales] = useState(false)
   const [seleccion, setSeleccion] = useState<ProductoAbastecimiento[]>([]), [error, setError] = useState(''), [guardando, setGuardando] = useState<number | null>(null)
-  const proveedores = useApiResource(fetchProveedores)
+  const proveedores = useApiResource(fetchProveedoresPedido)
   const filtros = { proveedorId, q, page, incluirProximos: proximos, incluirNormales: normales, soloHabitual }
   const recurso = useApiResource(() => listarAbastecimiento<ProductoAbastecimiento>('compras/reposicion', filtros), JSON.stringify(filtros))
   function cambiar(fn: () => void) { fn(); setPage(1); setSeleccion([]); setError('') }

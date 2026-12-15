@@ -68,6 +68,7 @@ export interface ReporteInventarioResponse {
   valorizacion: unknown;
   valorizacionPorTipo: unknown[];
   cobertura: unknown;
+  productosSinMovimiento: unknown[];
   riesgoQuiebre: unknown[];
   evolucionMovimientos: unknown[];
   alertas: Awaited<ReturnType<AlertaService['obtenerAlertasActivas']>>;
@@ -688,6 +689,7 @@ export async function obtenerReporteInventario(
     valorizacionRaw,
     valorizacionPorTipoRaw,
     coberturaRaw,
+    sinMovimiento,
     riesgoQuiebre,
     evolucionMovimientos,
     alertas
@@ -695,7 +697,8 @@ export async function obtenerReporteInventario(
     repo.stock.obtenerResumenStock(),
     repo.stock.obtenerValorizacionInventario(),
     repo.stock.obtenerValorizacionPorTipoProducto(),
-    repo.stock.obtenerCoberturaStock(filtros, 1, 50),
+    repo.stock.obtenerCoberturaStock(filtros, 1, Number.MAX_SAFE_INTEGER),
+    repo.stock.obtenerProductosSinMovimiento(filtros, 1, Number.MAX_SAFE_INTEGER),
     repo.estadisticas.obtenerRiesgoQuiebreStock(),
     repo.stock.obtenerEvolucionMovimientos(filtros),
     alertaService.obtenerAlertasActivas()
@@ -764,8 +767,9 @@ export async function obtenerReporteInventario(
   const cobertura = Array.isArray(coberturaRaw)
     ? coberturaRaw.map(normalizarItemCobertura)
     : {
-        ...cobObj,
-        datos: Array.isArray(cobObj.datos) ? cobObj.datos.map(normalizarItemCobertura) : []
+        total: cobObj.count,
+        count: cobObj.count,
+        datos: coberturaRaw.rows.map(normalizarItemCobertura)
       };
 
   return {
@@ -773,6 +777,7 @@ export async function obtenerReporteInventario(
     valorizacion,
     valorizacionPorTipo,
     cobertura,
+    productosSinMovimiento: sinMovimiento.rows,
     riesgoQuiebre,
     evolucionMovimientos,
     alertas
@@ -808,7 +813,7 @@ export async function obtenerReporteCompras(
     repo.compras.obtenerCumplimientoPedidos(filtrosCompras),
     repo.proveedores.obtenerResumenProveedores(filtrosCompras),
     repo.proveedores.obtenerDeudaPorProveedor(filtrosCompras),
-    repo.estadisticas.obtenerEstadisticasRecepciones(filtros)
+    repo.estadisticas.obtenerEstadisticasRecepciones(filtrosCompras)
   ]);
 
   const rc = (resumenComprasRaw ?? {}) as unknown as Record<string, unknown>;
@@ -838,21 +843,34 @@ export async function obtenerReporteCompras(
     };
   });
 
-  const evolucionCostos = Array.isArray(evolucionCostosRaw)
-    ? productoId !== undefined
-      ? evolucionCostosRaw.filter(item => Number(item.productoId) === productoId)
-      : evolucionCostosRaw
-    : [];
+  const evolucionCostos = evolucionCostosRaw
+    .filter(item => productoId === undefined || Number(item.productoId) === productoId)
+    .map(item => ({
+      ...item,
+      productoNombre: item.producto,
+      unidadCompra: item.unidad,
+      costoUnitario: Number(item.importeUnitario)
+    }));
 
-  const cumplimientoPedidos = (Array.isArray(cumplimientoPedidosRaw) ? cumplimientoPedidosRaw : []).map(item => {
-    const ped = item as unknown as Record<string, unknown>;
-    const pct = ped.porcentajeCumplimientoGlobal ?? ped.porcentajeCumplimientoGeneral ?? ped.porcentajeCumplimiento ?? null;
-    return {
-      ...(item as Record<string, unknown>),
-      proveedorNombre: String(ped.proveedorNombre ?? ped.proveedor ?? `Proveedor #${ped.proveedorId}`),
-      porcentajeCumplimientoGlobal: pct === null ? null : Number(pct)
+  const porProveedor = new Map<number, { proveedorNombre: string; cantidadPedidos: number; evaluados: number; suma: number }>();
+  for (const pedido of cumplimientoPedidosRaw) {
+    const grupo = porProveedor.get(pedido.proveedorId) ?? {
+      proveedorNombre: pedido.proveedor, cantidadPedidos: 0, evaluados: 0, suma: 0
     };
-  });
+    grupo.cantidadPedidos++;
+    if (pedido.porcentajeCumplimientoGeneral != null) {
+      grupo.evaluados++;
+      grupo.suma += pedido.porcentajeCumplimientoGeneral;
+    }
+    porProveedor.set(pedido.proveedorId, grupo);
+  }
+  const cumplimientoPedidos = Array.from(porProveedor, ([proveedorId, grupo]) => ({
+    proveedorId,
+    proveedorNombre: grupo.proveedorNombre,
+    cantidadPedidos: grupo.cantidadPedidos,
+    evaluados: grupo.evaluados,
+    porcentajeCumplimientoGlobal: grupo.evaluados ? redondear(grupo.suma / grupo.evaluados, 2) : null
+  }));
 
   const rp = (resumenProveedoresRaw ?? {}) as unknown as Record<string, unknown>;
   const resumenProveedores = {

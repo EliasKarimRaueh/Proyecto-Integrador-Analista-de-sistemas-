@@ -20,8 +20,8 @@ beforeEach(() => {
   fetchMock = vi.fn((input, options?: RequestInit) => {
     const url = new URL(String(input), 'http://localhost'), method = options?.method ?? 'GET', body = options?.body ? JSON.parse(String(options.body)) : {}
     if (url.pathname === '/api/productos') return json(productos)
-    if (url.pathname === '/api/proveedores') return json([proveedor])
-    if (url.pathname === '/api/proveedores/5/productos') return json([{ productoId: 1, activo: true }, { productoId: 2, activo: true }])
+    if (url.pathname === '/api/pedidos/proveedores') return json([proveedor])
+    if (url.pathname === '/api/pedidos/proveedores/5/productos') return json([{ productoId: 1, activo: true }, { productoId: 2, activo: true }])
     if (url.pathname === '/api/pedidos/42') return json(pedido)
     if (url.pathname === '/api/recepciones/7') return json(recepcion)
     if (url.pathname === '/api/compras/8') return json({ compra: { id: 8, proveedorId: 5, fechaHora: recepcion.fechaHora, estado: 'RECIBIDA', recepcion: { id: 7 }, pedidoId: 42, detalles: [], total: '2200' }, cuenta: null })

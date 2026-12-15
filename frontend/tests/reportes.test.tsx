@@ -14,6 +14,7 @@ const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
 
 const mockInventario: ReporteInventarioResponse = {
+  productosSinMovimiento: [{ productoId: 21, nombre: 'Patas congeladas', stockActual: 12, unidadVenta: 'KILOS' }],
   resumenStock: {
     totalProductos: 15,
     stockNormal: 11,
@@ -220,7 +221,8 @@ const mockCompras: ReporteComprasResponse = {
   ],
   cumplimientoPedidos: [
     {
-      pedidoId: 501,
+      cantidadPedidos: 2,
+      evaluados: 2,
       proveedorId: 1,
       proveedorNombre: 'Avícola del Sur',
       estadoPedido: 'RECIBIDO',
@@ -244,6 +246,7 @@ const mockCompras: ReporteComprasResponse = {
     },
   ],
   recepciones: {
+    entregasPorProveedor: [{ proveedorId: 1, proveedorNombre: 'Avícola del Sur', cantidad: 2, promedioHoras: 27 }],
     totalRecepciones: 8,
     recepcionesCompletas: 7,
     recepcionesConDiferencias: 1,
@@ -376,6 +379,7 @@ describe('Módulo de Reportes e Inteligencia de Negocio (US 45, US 46, US 47)', 
 
     // Verifica KPIs y secciones de US 45
     expect(await screen.findByText('Valorización Total del Inventario')).toBeTruthy()
+    expect(screen.getByText('Patas congeladas')).toBeTruthy()
     expect(screen.getByText('11 / 15')).toBeTruthy()
     expect(screen.getByText('Frescos (8)')).toBeTruthy()
     expect(screen.getAllByText('Suprema de pollo').length).toBeGreaterThan(0)
@@ -409,6 +413,7 @@ describe('Módulo de Reportes e Inteligencia de Negocio (US 45, US 46, US 47)', 
     // Verifica KPIs de compras y recepciones
     expect(await screen.findByText('Importe Total de Compras')).toBeTruthy()
     expect(screen.getByText('8 recibidas')).toBeTruthy()
+    expect(screen.getByText(/27(?:,0+)? h/)).toBeTruthy()
     expect(screen.getByText('87.5%')).toBeTruthy()
 
     // Verifica concentración de gasto por proveedor

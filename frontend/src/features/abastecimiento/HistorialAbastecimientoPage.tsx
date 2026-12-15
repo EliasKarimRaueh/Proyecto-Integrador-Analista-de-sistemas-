@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Encabezado, ErrorCarga, Paginacion, Vacio } from '../../shared/components/OperacionesUI'
 import { Modal } from '../../shared/components/Modal'
 import { useApiResource } from '../../shared/hooks/useApiResource'
-import { fetchProveedores } from '../../shared/services/proveedores'
+import { fetchProveedoresPedido } from '../../shared/services/proveedores'
 import { cancelarPedido, fetchCompra, fetchPedido, fetchRecepcion, listarAbastecimiento, type Compra, type PedidoCompra, type Recepcion, type FiltrosAbastecimiento } from '../../shared/services/abastecimiento'
 import { cantidadFormato, errorMensaje } from '../../shared/lib/operaciones'
 import { formatearMonto } from '../../shared/lib/money'
@@ -29,7 +29,7 @@ export function HistorialAbastecimientoPage({ tipo }: { tipo: Tipo }) {
   const [elegirRecepcion, setElegirRecepcion] = useState(tipo === 'compras' && (parametros.get('nueva') === '1' || Boolean(inicial?.nuevaCompra && !inicial.nuevaCompra.recepcionId)))
   const [compraIdRecepcion, setCompraIdRecepcion] = useState<number | null>(inicial?.nuevaCompra?.recepcionId ?? null)
   const [filtros, setFiltros] = useState<FiltrosAbastecimiento>({ page: 1 })
-  const proveedores = useApiResource(fetchProveedores)
+  const proveedores = useApiResource(fetchProveedoresPedido)
   const recurso = useApiResource(() => listarAbastecimiento<Registro>(tipo, filtros), JSON.stringify({ tipo, filtros }))
   const [detalle, setDetalle] = useState<Detalle | null>(null), [recepcion, setRecepcion] = useState<PedidoCompra | null>(null), [cancelar, setCancelar] = useState<PedidoCompra | null>(null)
   const [ofrecerCompra, setOfrecerCompra] = useState<number | null>(null)

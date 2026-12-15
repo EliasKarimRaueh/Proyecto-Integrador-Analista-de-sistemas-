@@ -3,7 +3,7 @@ import { Modal } from '../../shared/components/Modal'
 import { ErrorCarga } from '../../shared/components/OperacionesUI'
 import { useApiResource } from '../../shared/hooks/useApiResource'
 import { fetchProducts, ApiError } from '../../shared/services/api'
-import { fetchProductosProveedor } from '../../shared/services/proveedores'
+import { fetchProductosParaPedido } from '../../shared/services/proveedores'
 import { guardarPedido } from '../../shared/services/abastecimiento'
 import { formatearMonto } from '../../shared/lib/money'
 import { errorMensaje, cantidadFormato } from '../../shared/lib/operaciones'
@@ -83,7 +83,7 @@ export function FormularioAbastecimiento({ inicio, proveedores, onClose, onGuard
   const [observaciones, setObservaciones] = useState(''), [error, setError] = useState(''), [saving, setSaving] = useState(false), [incierto, setIncierto] = useState(false)
   const lock = useRef(false)
   const productos = useApiResource(fetchProducts)
-  const relaciones = useApiResource(() => proveedorId ? fetchProductosProveedor(Number(proveedorId)) : Promise.resolve([]), proveedorId)
+  const relaciones = useApiResource(() => proveedorId ? fetchProductosParaPedido(Number(proveedorId)) : Promise.resolve([]), proveedorId)
   const disponibles = (productos.data ?? []).filter(p => p.active && (relaciones.data ?? []).some(r => r.activo && r.productoId === Number(p.id)))
   const calculadas = lineas.map(l => {
     const p = productos.data?.find(p => p.id === l.productoId)

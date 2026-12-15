@@ -97,6 +97,12 @@ export const getProveedores = async (req: Request, res: Response) => {
     const proveedores = activo === undefined
       ? await proveedorRepository.buscarTodos('nombre', 'ASC')
       : await proveedorRepository.buscarTodosPorEstado(activo === 'true', 'nombre', 'ASC');
+    // Abastecimiento solo necesita los datos para seleccionar el proveedor.
+    if (req.usuario?.rol === 'EMPLEADO') {
+      res.json(proveedores.map(({ id, nombre, activo, ctaCte, diasEntrega }) =>
+        ({ id, nombre, activo, ctaCte, diasEntrega })));
+      return;
+    }
     res.json(proveedores);
   } catch (error) { sendDatabaseError(res, error); }
 };

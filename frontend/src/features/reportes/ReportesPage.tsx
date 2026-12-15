@@ -305,6 +305,7 @@ export function ReportesPage() {
 
   // Datos Tab 1 (US 45)
   const invData = inventarioResource.data
+  const sinMovimiento = invData?.productosSinMovimiento ?? []
   const listaCobertura: CoberturaProductoReporte[] = useMemo(() => {
     if (!invData?.cobertura) return []
     return Array.isArray(invData.cobertura) ? invData.cobertura : (invData.cobertura.datos ?? [])
@@ -321,6 +322,7 @@ export function ReportesPage() {
 
   // Datos Tab 2 (US 46)
   const compData = comprasResource.data
+  const entregas = compData?.recepciones.entregasPorProveedor ?? []
   const evolucionCostosNormalizada = useMemo(
     () => normalizarEvolucionCostos(compData?.evolucionCostos),
     [compData],
@@ -446,7 +448,10 @@ export function ReportesPage() {
               <select
                 aria-label="Filtrar por proveedor"
                 value={proveedorId}
-                onChange={e => setProveedorId(e.target.value)}
+                onChange={e => {
+                  setProveedorId(e.target.value)
+                  setProductoCostoId('')
+                }}
               >
                 <option value="">Todos los proveedores</option>
                 {(proveedoresResource.data ?? []).map(p => (
@@ -796,6 +801,29 @@ export function ReportesPage() {
                   <Vacio>No hay productos para evaluar cobertura en este período.</Vacio>
                 )}
               </div>
+              <div className="reportes-panel">
+                <div className="reportes-panel-header">
+                  <div>
+                    <h2>Productos sin movimiento <span className="count">{sinMovimiento.length}</span></h2>
+                    <p>Productos activos sin ingresos ni egresos en el período, ordenados por existencias actuales.</p>
+                  </div>
+                </div>
+                {sinMovimiento.length ? (
+                  <div className="table-scroll">
+                    <table>
+                      <thead><tr><th>Producto</th><th>Stock actual</th></tr></thead>
+                      <tbody>
+                        {[...sinMovimiento].sort((a, b) => b.stockActual - a.stockActual).map(p => (
+                          <tr key={p.productoId}>
+                            <td>{p.nombre}</td>
+                            <td>{cantidadFormato(p.stockActual)} {unidadCorta(p.unidadVenta === 'UNIDADES' ? 'UNIDADES' : 'KILOS')}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : <Vacio>Todos los productos activos tuvieron movimientos en el período.</Vacio>}
+              </div>
             </>
           ) : null}
         </>
@@ -1041,16 +1069,16 @@ export function ReportesPage() {
                         Cumplimiento de Pedidos a Proveedores
                         <span className="count">{compData.cumplimientoPedidos.length}</span>
                       </h2>
-                      <p>Grado de entrega efectiva frente a las cantidades solicitadas.</p>
+                      <p>Promedio de los pedidos recibidos. Cada producto cuenta hasta el 100 % de lo solicitado.</p>
                     </div>
                   </div>
                   <div className="table-scroll">
                     <table>
                       <thead>
                         <tr>
-                          <th>Pedido</th>
                           <th>Proveedor</th>
-                          <th>Estado</th>
+                          <th>Pedidos</th>
+                          <th>Evaluados</th>
                           <th>Cumplimiento</th>
                         </tr>
                       </thead>
@@ -1058,10 +1086,10 @@ export function ReportesPage() {
                         {compData.cumplimientoPedidos.map(ped => {
                           const pct = ped.porcentajeCumplimientoGlobal ?? ped.porcentajeCumplimiento ?? null
                           return (
-                            <tr key={ped.pedidoId}>
-                              <td><strong>#{ped.pedidoId}</strong></td>
+                            <tr key={ped.proveedorId}>
                               <td>{ped.proveedorNombre ?? ped.nombreProveedor ?? `Proveedor #${ped.proveedorId}`}</td>
-                              <td>{ped.estadoPedido ?? ped.estado ?? '—'}</td>
+                              <td>{ped.cantidadPedidos}</td>
+                              <td>{ped.evaluados}</td>
                               <td>
                                 {pct !== null ? <strong>{pct.toFixed(1)}%</strong> : 'Pendiente'}
                               </td>
@@ -1075,6 +1103,30 @@ export function ReportesPage() {
                     <Vacio>No hay pedidos para evaluar cumplimiento en este período.</Vacio>
                   )}
                 </div>
+              </div>
+              <div className="reportes-panel">
+                <div className="reportes-panel-header">
+                  <div>
+                    <h2>Tiempo de entrega por proveedor</h2>
+                    <p>Tiempo promedio desde el pedido hasta la recepción, de menor a mayor.</p>
+                  </div>
+                </div>
+                {entregas.length ? (
+                  <div className="table-scroll">
+                    <table>
+                      <thead><tr><th>Proveedor</th><th>Entregas</th><th>Tiempo promedio</th></tr></thead>
+                      <tbody>
+                        {entregas.map(e => (
+                          <tr key={e.proveedorId}>
+                            <td>{e.proveedorNombre}</td>
+                            <td>{e.cantidad}</td>
+                            <td>{cantidadFormato(e.promedioHoras)} h</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : <Vacio>No hay recepciones con tiempos de entrega válidos en el período.</Vacio>}
               </div>
             </>
           ) : null}

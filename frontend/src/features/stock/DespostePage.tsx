@@ -1,3 +1,4 @@
+import { useAuth } from '../../shared/hooks/useAuth'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { BalanzaPanel, BotonCapturarBalanza } from '../../shared/components/BalanzaWidget'
@@ -18,6 +19,7 @@ import {
 type Derivado = { key: number; productoId: string; cantidad: string; etiquetaCorte?: string }
 
 export function DespostePage() {
+  const propietario = useAuth().usuario?.rol === 'PROPIETARIO'
   const stock = useApiResource(fetchStock)
   const productos = (stock.data ?? []).filter(p => p.unidadVenta === 'KILOS')
   const [origen, setOrigen] = useState('')
@@ -171,7 +173,7 @@ export function DespostePage() {
       {operacion && (
         <div className="notice success" role="status">
           <span>Desposte registrado y existencias actualizadas.</span>
-          <Link to={`/movimientos?operacionId=${operacion}`}>Ver movimientos de la operación</Link>
+          {propietario && <Link to={`/movimientos?operacionId=${operacion}`}>Ver movimientos de la operación</Link>}
         </div>
       )}
       {stock.loading ? (

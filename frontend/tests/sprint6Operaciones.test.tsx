@@ -332,7 +332,7 @@ describe('Sprint 6 · US 44: Integración con Balanza Comercial', () => {
     mount(<DespostePage />)
 
     await user.selectOptions(await screen.findByLabelText('Producto'), '1')
-    await user.click(screen.getByRole('button', { name: /Configurar Systel COM/i }))
+    await user.click(screen.getByRole('button', { name: /Conectar Balanza/i }))
     await user.click(await screen.findByRole('button', { name: 'Conectar Systel' }))
 
     expect(await screen.findByText('SYSTEL COM')).toBeTruthy()
@@ -428,3 +428,5 @@ describe('Sprint 6 · US 44: Integración con Balanza Comercial', () => {
     })
   })
 })
+
+vi.mock('../src/shared/hooks/useAuth', () => ({ useAuth: () => ({ usuario: { rol: 'PROPIETARIO' } }) }))

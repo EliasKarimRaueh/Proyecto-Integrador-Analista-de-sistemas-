@@ -3,7 +3,7 @@ import { Modal } from '../../shared/components/Modal'
 import { ErrorCarga } from '../../shared/components/OperacionesUI'
 import { useApiResource } from '../../shared/hooks/useApiResource'
 import { fetchProducts, ApiError } from '../../shared/services/api'
-import { fetchProductosProveedor } from '../../shared/services/proveedores'
+import { fetchProductosParaPedido } from '../../shared/services/proveedores'
 import { guardarRecepcion, type PedidoCompra } from '../../shared/services/abastecimiento'
 import { cantidadFormato, cantidadInput, errorMensaje } from '../../shared/lib/operaciones'
 import { fechaTexto } from './calculos'
@@ -18,7 +18,7 @@ export function RecepcionModal({ pedido, onClose, onGuardado }: { pedido: Pedido
 
   const relaciones = useApiResource(
     () => pedido.proveedorId != null
-      ? fetchProductosProveedor(Number(pedido.proveedorId))
+      ? fetchProductosParaPedido(Number(pedido.proveedorId))
       : Promise.resolve([]),
     pedido.proveedorId
   )

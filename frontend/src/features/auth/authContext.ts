@@ -5,6 +5,7 @@ export type AuthContextValue = {
   usuario: Usuario | null
   accessToken: string | null
   login: (credenciales: CredencialesLogin) => Promise<RespuestaAutenticacion>
+  loginConGoogle: (accessToken: string, recordarme?: boolean) => Promise<RespuestaAutenticacion>
   logout: () => Promise<void>
   cargando: boolean
 }

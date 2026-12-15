@@ -1,9 +1,13 @@
 import type { Request, Response } from 'express';
 import {
   iniciarSesion,
+  iniciarSesionConGoogle,
   milisegundosRefresh,
+  obtenerUrlGoogle,
   renovarSesion,
-  revocarSesionPorToken
+  restablecerPasswordConSupabase,
+  revocarSesionPorToken,
+  solicitarRecuperacionPassword
 } from '../services/auth.js';
 import { ErrorOperacion } from '../services/validacion.js';
 
@@ -98,4 +102,44 @@ export function me(req: Request, res: Response) {
     rol: usuario.rol,
     activo: usuario.activo
   });
+}
+
+export function googleUrl(req: Request, res: Response) {
+  try {
+    const redirectTo = typeof req.query.redirectTo === 'string' ? req.query.redirectTo : undefined;
+    res.json({ url: obtenerUrlGoogle(redirectTo) });
+  } catch (error) {
+    fallar(res, error);
+  }
+}
+
+export async function loginGoogle(req: Request, res: Response) {
+  try {
+    const resultado = await iniciarSesionConGoogle(req.body);
+    escribirRefresh(res, resultado.refreshToken, resultado.recordarme);
+    res.json({
+      accessToken: resultado.accessToken,
+      usuario: resultado.usuario
+    });
+  } catch (error) {
+    fallar(res, error);
+  }
+}
+
+export async function recuperarPassword(req: Request, res: Response) {
+  try {
+    const resultado = await solicitarRecuperacionPassword(req.body);
+    res.json(resultado);
+  } catch (error) {
+    fallar(res, error);
+  }
+}
+
+export async function restablecerPassword(req: Request, res: Response) {
+  try {
+    const resultado = await restablecerPasswordConSupabase(req.body);
+    res.json(resultado);
+  } catch (error) {
+    fallar(res, error);
+  }
 }

@@ -1,3 +1,4 @@
+import { useAuth } from '../../shared/hooks/useAuth'
 import { useMemo, useState } from 'react'
 import { Icon } from '../../shared/components/Icon'
 import { Modal } from '../../shared/components/Modal'
@@ -75,6 +76,7 @@ function ModalBajaOferta({
 }
 
 export function OfertasPage() {
+  const propietario = useAuth().usuario?.rol === 'PROPIETARIO'
   const { data, loading, error, refetch, setData } = useApiResource(fetchOfertas)
   const precios = useApiResource(fetchPreciosVigentes)
 
@@ -144,11 +146,11 @@ export function OfertasPage() {
       <div className="page-heading">
         <div>
           <h1>Ofertas y promociones</h1>
-          <p>Armá combos y definí el precio final de cada oferta.</p>
+          <p>Consultá los productos, precios y vigencia de cada oferta.</p>
         </div>
-        <button className="button primary" disabled={error !== ''} onClick={() => abrir({ modo: 'crear' })}>
+        {propietario && <button className="button primary" disabled={error !== ''} onClick={() => abrir({ modo: 'crear' })}>
           <Icon name="plus" /> Nueva oferta
-        </button>
+        </button>}
       </div>
 
       <div className="stats-grid">
@@ -239,10 +241,10 @@ export function OfertasPage() {
                     <td>
                       <div className="row-actions">
                         <button className="icon-button" title="Ver detalle" aria-label={'Ver ' + oferta.nombre} onClick={() => abrir({ modo: 'detalle', oferta })}><Icon name="eye" size={18} /></button>
-                        <button className="button" disabled={!oferta.activo} title="Editar productos y cantidades de la oferta" aria-label={'Editar ' + oferta.nombre} onClick={() => abrir({ modo: 'editar', oferta })}><Icon name="edit" size={18} /> Editar oferta</button>
+                        {propietario && <><button className="button" disabled={!oferta.activo} title="Editar productos y cantidades de la oferta" aria-label={'Editar ' + oferta.nombre} onClick={() => abrir({ modo: 'editar', oferta })}><Icon name="edit" size={18} /> Editar oferta</button>
                         {(!oferta.activo || estado === 'vencida') && <button className="button" aria-label={'Reactivar ' + oferta.nombre} onClick={() => abrir({ modo: 'reactivar', oferta })}><Icon name="check" size={18}/>Reactivar</button>}
                         <button className="button" aria-label={'Copiar ' + oferta.nombre} onClick={() => abrir({ modo: 'copiar', oferta })}>Copiar oferta</button>
-                        <button className="icon-button danger-text" disabled={!oferta.activo} title={oferta.activo ? 'Dar de baja' : 'Oferta dada de baja'} aria-label={'Dar de baja ' + oferta.nombre} onClick={() => abrir({ modo: 'baja', oferta })}><Icon name="archive" size={18} /></button>
+                        <button className="icon-button danger-text" disabled={!oferta.activo} title={oferta.activo ? 'Dar de baja' : 'Oferta dada de baja'} aria-label={'Dar de baja ' + oferta.nombre} onClick={() => abrir({ modo: 'baja', oferta })}><Icon name="archive" size={18} /></button></>}
                       </div>
                     </td>
                   </tr>
@@ -259,7 +261,7 @@ export function OfertasPage() {
             <p>{ofertas.length ? 'Probá con otro nombre o estado.' : 'Creá tu primera oferta para empezar a vender con precios especiales.'}</p>
             {ofertas.length > 0
               ? <button className="button" onClick={() => { setSearch(''); setFiltro('todas') }}>Limpiar filtros</button>
-              : <button className="button primary" onClick={() => abrir({ modo: 'crear' })}>Crear la primera oferta</button>}
+              : propietario && <button className="button primary" onClick={() => abrir({ modo: 'crear' })}>Crear la primera oferta</button>}
           </div>
         )}
 

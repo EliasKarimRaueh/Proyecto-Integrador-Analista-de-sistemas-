@@ -77,6 +77,7 @@ export type ProductoCompradoEstadistica = {
 };
 
 export type EstadisticasRecepciones = {
+    entregasPorProveedor: Array<{ proveedorId: number; proveedorNombre: string; cantidad: number; promedioHoras: number }>;
     cantidadRecepciones: number;
 
     cantidadRecepcionesCompletas: number;
@@ -923,7 +924,7 @@ class EstadisticasRepository {
      * Obtiene todas las recepciones del período.
      */
     private async obtenerRecepciones(
-        filtros: FiltrosPeriodo = {},
+        filtros: FiltrosPeriodo & { proveedorId?: number } = {},
         transaction?: Transaction
     ): Promise<Recepcion[]> {
 
@@ -943,6 +944,7 @@ class EstadisticasRepository {
             const resultado =
                 await this.recepcionRepository.listar(
                     {
+                        proveedorId: filtros.proveedorId,
                         desde: rango.desde,
                         hasta
                     },
@@ -976,7 +978,7 @@ class EstadisticasRepository {
      * utiliza Recepcion.conformidad.
      */
     async obtenerEstadisticasRecepciones(
-        filtros: FiltrosPeriodo = {},
+        filtros: FiltrosPeriodo & { proveedorId?: number } = {},
         transaction?: Transaction
     ): Promise<EstadisticasRecepciones> {
 
@@ -993,6 +995,7 @@ class EstadisticasRepository {
         let cantidadTiemposInvalidos = 0;
 
         let sumaHoras = 0;
+        const entregas = new Map<number, { proveedorNombre: string; horas: number; cantidad: number }>();
 
         for (const recepcion of recepciones) {
 
@@ -1044,7 +1047,17 @@ class EstadisticasRepository {
             sumaHoras +=
                 diferencia / MILISEGUNDOS_POR_HORA;
 
-            cantidadTiemposValidos++;
+const id = recepcion.proveedorId;
+            const entrega = entregas.get(id) ?? {
+                proveedorNombre: (recepcion.get('proveedor') as { nombre: string } | undefined)?.nombre ?? `Proveedor #${id}`,
+                horas: 0,
+                cantidad: 0
+            };
+            entrega.horas += diferencia / MILISEGUNDOS_POR_HORA;
+            entrega.cantidad++;
+            entregas.set(id, entrega);
+
+                        cantidadTiemposValidos++;
         }
 
         const porcentajeCompleto =
@@ -1063,6 +1076,13 @@ class EstadisticasRepository {
                 : null;
 
         return {
+
+            entregasPorProveedor: Array.from(entregas, ([proveedorId, entrega]) => ({
+                proveedorId,
+                proveedorNombre: entrega.proveedorNombre,
+                cantidad: entrega.cantidad,
+                promedioHoras: this.redondear(entrega.horas / entrega.cantidad)
+            })).sort((a, b) => a.promedioHoras - b.promedioHoras),
 
             cantidadRecepciones: recepciones.length,
 

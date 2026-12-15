@@ -17,20 +17,19 @@ router.get('/vigentes', getOfertasVigentes);
 // Caja consulta los componentes y el precio de cada combo.
 router.get('/:id', getOferta);
 
-router.use(soloPropietario);
-
 // Ofertas de un producto. La ruta literal /productos también precede
 // a /:id/productos para que /ofertas/productos/5 no se confunda.
 router.get('/productos/:productoId', getOfertasDeProducto);
 
 router.get('/', getOfertas);
+router.get('/:id/productos', getProductosDeOferta);
+router.use(soloPropietario);
 router.post('/', createOferta);
 
 router.put('/:id', updateOferta);
 router.delete('/:id', desactivarOferta);
 router.put('/:id/reactivar', activarOferta);
 
-router.get('/:id/productos', getProductosDeOferta);
 router.put('/:id/productos/:productoId', actualizarPrecioEnOferta);
 router.delete('/:id/productos/:productoId', quitarProductoDeOferta);
 

@@ -366,3 +366,15 @@ describe('Edición y detalle', () => {
     expect(await screen.findByText('Producto quitado de la oferta.')).toBeTruthy()
   })
 })
+
+const sesionPrueba = vi.hoisted(() => ({ rol: 'PROPIETARIO' }))
+vi.mock('../src/shared/hooks/useAuth', () => ({ useAuth: () => ({ usuario: sesionPrueba }) }))
+
+it('limita las acciones del empleado', async ({ onTestFinished }) => {
+  sesionPrueba.rol = 'EMPLEADO'
+  onTestFinished(() => { sesionPrueba.rol = 'PROPIETARIO' })
+  render(<OfertasPage />)
+  await userEvent.click(await screen.findByRole('button', { name: `Ver ${vencida.nombre}` }))
+  await screen.findByText('Cerrar detalle')
+  expect(screen.queryByRole('button', { name: /Nueva oferta|Editar|Copiar|Reactivar|Dar de baja/ })).toBeNull()
+})

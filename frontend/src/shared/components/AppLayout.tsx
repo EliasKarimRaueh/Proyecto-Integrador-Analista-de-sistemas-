@@ -54,8 +54,10 @@ export function AppLayout() {
   const { usuario, logout } = useAuth()
   const health = useApiResource(() => apiRequest<{ status: string }>('health'))
   const esPropietario = usuario?.rol === 'PROPIETARIO'
-  // El empleado opera, pero no gestiona catálogo de precios ni ofertas.
-  const visibles = esPropietario ? navigation : navigation.filter(seccion => seccion.id !== 'catalogo')
+  const visibles = esPropietario ? navigation : navigation.map(seccion => ({
+    ...seccion,
+    items: seccion.items.filter(item => !['/movimientos', '/proveedores'].includes(item.to)),
+  }))
   const secciones = esPropietario
     ? [...visibles, {
         id: 'administracion',
@@ -102,12 +104,6 @@ export function AppLayout() {
             </div>
           ))}
         </nav>
-
-        <div className="sidebar-bottom">
-          <div className="sprint-label">
-            <span />AvixSoft · Sprint 5<small>Reportes e inteligencia</small>
-          </div>
-        </div>
       </aside>
       <div className="workspace">
         <header className="topbar">

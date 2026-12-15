@@ -73,13 +73,13 @@ app.use('/api/precios', precioRoutes);
 app.use('/api/ofertas', ofertaRoutes);
 app.use('/api/stock', stockRoutes);
 app.use('/api/ventas', ventaRoutes);
-app.use('/api/proveedores', proveedorRoutes);
-app.use('/api/catalogo', catalogoRoutes);
+app.use('/api/proveedores', soloPropietario, proveedorRoutes);
+app.use('/api/catalogo', soloPropietario, catalogoRoutes);
 app.use('/api/compras', compraRoutes);
 app.use('/api/pedidos', pedidoRoutes);
 app.use('/api/recepciones', recepcionRoutes);
-app.use('/api/cuentas', cuentaRoutes);
-app.use('/api/pagos', pagoRoutes);
+app.use('/api/cuentas', soloPropietario, cuentaRoutes);
+app.use('/api/pagos', soloPropietario, pagoRoutes);
 app.use('/api/balanza', balanzaRoutes);
 app.use('/api/reportes', soloPropietario, reporteRoutes);
 

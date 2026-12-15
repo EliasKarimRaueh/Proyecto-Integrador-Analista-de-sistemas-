@@ -77,6 +77,9 @@ interface ProductoCompradoReporte {
 }
 
 interface EvolucionCostoAdquisicionReporte {
+    compraId: number;
+    proveedorId: number;
+    proveedorNombre: string;
     productoId: number;
     producto: string;
     unidad: string;
@@ -477,17 +480,14 @@ class ComprasReportesRepository {
             transaction
         );
 
-        const registros: Array<{
-            productoId: number;
-            producto: string;
-            unidad: string;
-            fecha: Date;
-            importeUnitario: number;
-        }> = [];
+        const registros: Omit<EvolucionCostoAdquisicionReporte, 'variacionPorcentual'>[] = [];
 
         for (const compra of compras) {
             for (const detalle of compra.detalles ?? []) {
                 registros.push({
+                    compraId: compra.id,
+                    proveedorId: compra.proveedorId,
+                    proveedorNombre: this.obtenerNombreProveedor(compra),
                     productoId: detalle.productoId,
                     producto: detalle.nombre,
                     unidad: detalle.unidadCompra,
@@ -542,9 +542,7 @@ class ComprasReportesRepository {
      * DetalleRecepcion.cantidadBase representa la cantidad aceptada
      * en unidad base.
      *
-     * Para comparar contra el pedido se necesita el factorConversion
-     * registrado en DetallePedido. Si no existe, se informa el dato
-     * recibido, pero no se calcula una diferencia artificial.
+     * DetallePedido.cantidad ya está expresada en unidad base.
      */
     async obtenerCumplimientoPedidos(
         filtros: FiltrosComprasReporte = {},
@@ -605,34 +603,21 @@ class ComprasReportesRepository {
                     0
                 );
 
-                const factorConversion = this.obtenerNumero(
-                    detallePedido.factorConversion
-                );
-
-                const comparable =
-                    factorConversion > 0;
-
-                const cantidadSolicitadaBase = comparable
-                    ? this.redondear(
-                        this.obtenerNumero(detallePedido.cantidad) *
-                        factorConversion,
-                        3
-                    )
-                    : null;
+                const cantidadSolicitadaBase = this.obtenerNumero(detallePedido.cantidad);
+                const comparable = cantidadSolicitadaBase > 0 && compra.recepcion != null;
 
                 const diferenciaBase = comparable
                     ? this.redondear(
                         cantidadRecibidaBase -
-                        cantidadSolicitadaBase!,
+                        cantidadSolicitadaBase,
                         3
                     )
                     : null;
 
                 const porcentajeCumplimiento =
-                    comparable && cantidadSolicitadaBase! > 0
+                    comparable
                         ? this.redondear(
-                            cantidadRecibidaBase /
-                            cantidadSolicitadaBase! * 100
+                            Math.min(cantidadRecibidaBase / cantidadSolicitadaBase, 1) * 100
                         )
                         : null;
 
@@ -658,16 +643,9 @@ class ComprasReportesRepository {
                 detalle => detalle.comparable
             );
 
-            const totalSolicitado = detallesComparables.reduce(
-                (total, detalle) => (
-                    total + (detalle.cantidadSolicitadaBase ?? 0)
-                ),
-                0
-            );
-
-            const totalRecibido = detallesComparables.reduce(
-                (total, detalle) => total + detalle.cantidadRecibidaBase,
-                0
+            // Promediar porcentajes evita sumar kilos con unidades.
+            const sumaPorcentajes = detallesComparables.reduce(
+                (total, detalle) => total + (detalle.porcentajeCumplimiento ?? 0), 0
             );
 
             resultado.push({
@@ -679,9 +657,9 @@ class ComprasReportesRepository {
                 fechaCompra: new Date(compra.fechaHora),
                 detalles,
                 cantidadProductosComparables: detallesComparables.length,
-                porcentajeCumplimientoGeneral: totalSolicitado > 0
+                porcentajeCumplimientoGeneral: detallesComparables.length > 0
                     ? this.redondear(
-                        totalRecibido / totalSolicitado * 100
+                        sumaPorcentajes / detallesComparables.length
                     )
                     : null
             });

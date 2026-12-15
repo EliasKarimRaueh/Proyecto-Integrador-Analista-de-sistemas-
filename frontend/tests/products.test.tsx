@@ -280,3 +280,15 @@ describe('Catálogo de productos conectado a la API', () => {
     expect(llamadasPrecios).toHaveLength(1)
   })
 })
+
+const sesionPrueba = vi.hoisted(() => ({ rol: 'PROPIETARIO' }))
+vi.mock('../src/shared/hooks/useAuth', () => ({ useAuth: () => ({ usuario: sesionPrueba }) }))
+
+it('limita las acciones del empleado', async ({ onTestFinished }) => {
+  sesionPrueba.rol = 'EMPLEADO'
+  onTestFinished(() => { sesionPrueba.rol = 'PROPIETARIO' })
+  render(<ProductsPage />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Ver Suprema' }))
+  expect(screen.getByText('Stock actual')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Nuevo producto|Editar|Precios de|Dar de baja/ })).toBeNull()
+})

@@ -5,6 +5,17 @@ import { Op } from 'sequelize';
 import sequelize from 'polleria-database/config/database';
 import Usuario from 'polleria-database/models/Usuario';
 import SesionUsuario from 'polleria-database/models/SesionUsuario';
+import {
+  actualizarPasswordEnSupabase,
+  asegurarUsuarioEnSupabase,
+  cerrarSesionSupabase,
+  enviarCorreoRecuperacionSupabase,
+  esTokenDeRecuperacion,
+  esUsuarioGoogle,
+  obtenerUsuarioSupabase,
+  supabaseAuthConfigurado,
+  urlOAuthGoogle
+} from './supabaseAuth.js';
 import { ErrorOperacion, objeto } from './validacion.js';
 
 export type Rol = 'PROPIETARIO' | 'EMPLEADO';
@@ -326,4 +337,121 @@ export async function asegurarPropietarioInicial(): Promise<UsuarioPublico | nul
     ultimoAcceso: null
   });
   return publicarUsuario(creado);
+}
+
+async function buscarUsuarioPorEmailExacto(email: string): Promise<Usuario | null> {
+  return Usuario.findOne({
+    where: sequelize.where(sequelize.fn('lower', sequelize.col('email')), normalizarEmail(email))
+  });
+}
+
+export function obtenerUrlGoogle(redirectTo?: string): string {
+  return urlOAuthGoogle(redirectTo);
+}
+
+export async function iniciarSesionConGoogle(body: unknown): Promise<Tokens> {
+  const b = objeto(body);
+  const accessToken = typeof b.accessToken === 'string' ? b.accessToken.trim() : '';
+  const recordarme = b.recordarme === true;
+  if (!accessToken) throw new ErrorOperacion('Token de Google inválido.', 400);
+
+  const usuarioSupa = await obtenerUsuarioSupabase(accessToken);
+  if (!esUsuarioGoogle(usuarioSupa) || !usuarioSupa.email) {
+    await cerrarSesionSupabase(accessToken);
+    throw new ErrorOperacion('No se pudo verificar la cuenta de Google.', 401);
+  }
+
+  const usuario = await buscarUsuarioPorEmailExacto(usuarioSupa.email);
+  if (!usuario) {
+    await cerrarSesionSupabase(accessToken);
+    throw new ErrorOperacion(
+      'Tu cuenta de Google no está registrada en el sistema. Pedile al propietario que dé de alta tu correo.',
+      403
+    );
+  }
+
+  const publico = publicarUsuario(usuario);
+  if (!publico.activo) {
+    await cerrarSesionSupabase(accessToken);
+    throw new ErrorOperacion('El usuario está inactivo. Contacte al propietario.', 403);
+  }
+
+  const dias = diasRefresh(recordarme);
+  const { jti } = await crearSesion(publico.id, dias);
+  await marcarAcceso(publico.id);
+  await cerrarSesionSupabase(accessToken);
+  return {
+    accessToken: firmarAcceso(publico, jti),
+    refreshToken: firmarRefresh(publico, jti, dias, recordarme),
+    usuario: publico,
+    recordarme
+  };
+}
+
+export async function solicitarRecuperacionPassword(body: unknown): Promise<{ message: string }> {
+  const b = objeto(body);
+  const emailRaw = typeof b.email === 'string' ? b.email.trim() : '';
+  if (!emailRaw || emailRaw.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) {
+    throw new ErrorOperacion('Ingresá un correo electrónico válido.');
+  }
+  const redirectTo = typeof b.redirectTo === 'string' ? b.redirectTo : undefined;
+
+  if (!supabaseAuthConfigurado()) {
+    throw new ErrorOperacion(
+      'La recuperación de contraseña por correo no está configurada en el servidor. Definí SUPABASE_URL y SUPABASE_ANON_KEY.',
+      503
+    );
+  }
+
+  const mensaje = 'Si el correo está registrado y activo, recibirás un enlace para restablecer tu contraseña.';
+  const usuario = await buscarUsuarioPorEmailExacto(emailRaw);
+  if (!usuario) return { message: mensaje };
+
+  const publico = publicarUsuario(usuario);
+  if (!publico.activo) return { message: mensaje };
+
+  await asegurarUsuarioEnSupabase({
+    email: publico.email,
+    nombre: publico.nombre,
+    apellido: publico.apellido,
+    rol: publico.rol
+  });
+  await enviarCorreoRecuperacionSupabase(publico.email, redirectTo);
+  return { message: mensaje };
+}
+
+export async function restablecerPasswordConSupabase(body: unknown): Promise<{ message: string }> {
+  const b = objeto(body);
+  const accessToken = typeof b.accessToken === 'string' ? b.accessToken.trim() : '';
+  const password = typeof b.password === 'string' ? b.password : '';
+  if (!accessToken) {
+    throw new ErrorOperacion('El enlace de recuperación es inválido o venció. Solicitá uno nuevo.', 401);
+  }
+  if (password.length < 8 || password.length > 72) {
+    throw new ErrorOperacion('La contraseña debe tener entre 8 y 72 caracteres.', 400);
+  }
+
+  const usuarioSupa = await obtenerUsuarioSupabase(accessToken);
+  if (!usuarioSupa.email || !esTokenDeRecuperacion(accessToken, usuarioSupa)) {
+    throw new ErrorOperacion('El enlace de recuperación es inválido o venció. Solicitá uno nuevo.', 401);
+  }
+
+  const usuario = await buscarUsuarioPorEmailExacto(usuarioSupa.email);
+  if (!usuario) {
+    await cerrarSesionSupabase(accessToken);
+    throw new ErrorOperacion('El correo no corresponde a un usuario registrado en el sistema.', 403);
+  }
+
+  const publico = publicarUsuario(usuario);
+  if (!publico.activo) {
+    await cerrarSesionSupabase(accessToken);
+    throw new ErrorOperacion('El usuario está inactivo. Contacte al propietario.', 403);
+  }
+
+  await usuario.update({ passwordHash: await hashPassword(password) });
+  await revocarSesionesDeUsuario(publico.id);
+  await actualizarPasswordEnSupabase(accessToken, password);
+  await cerrarSesionSupabase(accessToken);
+
+  return { message: 'Contraseña actualizada correctamente. Ya podés iniciar sesión.' };
 }

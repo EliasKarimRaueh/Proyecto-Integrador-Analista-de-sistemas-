@@ -850,14 +850,11 @@ class StockReportesRepository {
     /**
      * Calcula la cobertura estimada del stock.
      *
-     * Solamente se calcula para productos con reposición semanal.
+     * El riesgo depende del ciclo diario, semanal o del mínimo configurado.
      *
      * El consumo se obtiene de egresos asociados a ventas.
      * Los productos sin ventas en el período no reciben
      * una predicción artificial.
-     *
-     * Los productos con reposición por stock mínimo
-     * no reciben esta proyección.
      */
     async obtenerCoberturaStock(
         filtros: FiltrosPeriodo = {},
@@ -893,10 +890,6 @@ class StockReportesRepository {
 
         for (const producto of productos) {
 
-            if (producto.tipoReposicion !== 'semanal') {
-                continue;
-            }
-
             const consumoPeriodo =
                 consumoPorProducto.get(producto.id) ?? 0;
 
@@ -912,7 +905,9 @@ class StockReportesRepository {
             const riesgoQuiebre =
                 diasCobertura === null
                     ? null
-                    : diasCobertura <= DIAS_CICLO_REPOSICION_SEMANAL;
+                    : producto.tipoReposicion === 'stockMinimo'
+                        ? Number(producto.stockActual) <= Number(producto.stockMinimo)
+                        : diasCobertura <= (producto.tipoReposicion === 'diario' ? 1 : DIAS_CICLO_REPOSICION_SEMANAL);
 
             resultado.push({
 

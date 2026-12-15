@@ -1,3 +1,4 @@
+import { useAuth } from '../../shared/hooks/useAuth'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Encabezado, ErrorCarga, Paginacion, Vacio } from '../../shared/components/OperacionesUI'
@@ -9,8 +10,9 @@ import { fetchVentas, fetchVenta } from '../../shared/services/operaciones'
 import { Receipt } from './Receipt'
 
 function VentaDetalle({ id, onClose }: { id: number; onClose: () => void }) {
+  const propietario = useAuth().usuario?.rol === 'PROPIETARIO'
   const venta = useApiResource(() => fetchVenta(id), id)
-  return <Modal title={`Venta #${id}`} onClose={onClose}><ErrorCarga error={venta.error} retry={venta.refetch}/>{venta.loading ? <p role="status">Cargando venta…</p> : venta.data && <><Receipt data={venta.data}/><div className="modal-footer"><Link className="button" to={`/movimientos?ventaId=${id}`}>Ver egresos de stock</Link><button className="button primary" onClick={onClose}>Cerrar detalle</button></div></>}</Modal>
+  return <Modal title={`Venta #${id}`} onClose={onClose}><ErrorCarga error={venta.error} retry={venta.refetch}/>{venta.loading ? <p role="status">Cargando venta…</p> : venta.data && <><Receipt data={venta.data}/><div className="modal-footer">{propietario && <Link className="button" to={`/movimientos?ventaId=${id}`}>Ver egresos de stock</Link>}<button className="button primary" onClick={onClose}>Cerrar detalle</button></div></>}</Modal>
 }
 export function SalesHistoryPage() {
   const [params, setParams] = useSearchParams()

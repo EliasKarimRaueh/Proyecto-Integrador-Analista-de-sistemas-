@@ -4,7 +4,7 @@ import { ErrorCarga } from '../../shared/components/OperacionesUI'
 import { useApiResource } from '../../shared/hooks/useApiResource'
 import { ApiError } from '../../shared/services/api'
 import { fetchRecepcion, guardarCompra, listarAbastecimiento, type Recepcion } from '../../shared/services/abastecimiento'
-import { fetchProveedores } from '../../shared/services/proveedores'
+import { fetchProveedoresPedido } from '../../shared/services/proveedores'
 import { formatearMonto } from '../../shared/lib/money'
 import { cantidadFormato, errorMensaje } from '../../shared/lib/operaciones'
 import { fechaTexto } from './calculos'
@@ -17,7 +17,7 @@ export function SeleccionarRecepcionModal({ proveedorId, onSelect, onClose }: { 
 
 export function CompraRecepcionModal({ recepcionId, onClose, onGuardado }: { recepcionId: number; onClose: () => void; onGuardado: (id: number) => void }) {
   const recurso = useApiResource(async () => {
-    const [recepcion, proveedores] = await Promise.all([fetchRecepcion(recepcionId), fetchProveedores()])
+    const [recepcion, proveedores] = await Promise.all([fetchRecepcion(recepcionId), fetchProveedoresPedido()])
     return { recepcion, proveedor: proveedores.find(p => p.id === recepcion.proveedorId) }
   }, recepcionId)
   const [costos, setCostos] = useState<Record<number, string>>({}), [tipo, setTipo] = useState(''), [numero, setNumero] = useState(''), [observaciones, setObservaciones] = useState('')

@@ -119,6 +119,7 @@ export interface ReporteInventarioResponse {
   resumenStock: ResumenStockReporte
   valorizacion: ValorizacionInventarioReporte
   valorizacionPorTipo: ValorizacionPorTipoReporte[]
+  productosSinMovimiento?: Array<{ productoId: number; nombre: string; stockActual: number; unidadVenta: string }>
   cobertura: {
     datos: CoberturaProductoReporte[]
     total: number
@@ -193,7 +194,8 @@ export interface EvolucionCostoProductoReporte {
 }
 
 export interface CumplimientoPedidoReporte {
-  pedidoId: number
+  cantidadPedidos: number
+  evaluados: number
   proveedorId: number
   proveedorNombre?: string
   nombreProveedor?: string
@@ -228,6 +230,7 @@ export interface DeudaPorProveedorReporte {
 }
 
 export interface ResumenRecepcionesReporte {
+  entregasPorProveedor?: Array<{ proveedorId: number; proveedorNombre: string; cantidad: number; promedioHoras: number }>
   totalRecepciones: number
   recepcionesCompletas: number
   recepcionesConDiferencias: number

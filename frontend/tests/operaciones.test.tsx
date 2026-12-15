@@ -29,7 +29,7 @@ function respuesta(path: string, options?: RequestInit) {
   if (url.pathname === '/api/productos') return json(stock.map(p => ({ id: String(p.id), name: p.nombre, code: p.codigo, unit: p.unidadVenta === 'KILOS' ? 'kg' : 'unidad', active: true, category: 'Fresco', description: '' })))
   if (url.pathname === '/api/ventas/productos') return json({ rows: stock.filter(p => `${p.nombre} ${p.codigo}`.toLowerCase().includes((url.searchParams.get('q') ?? '').toLowerCase())), count: stock.length })
   if (url.pathname === '/api/precios') return json(stock.map(p => ({ id: String(p.id), productoId: p.id, precioMinorista: '100.00', precioMayorista: '80.00', activo: true, vigente: true, fechaDesde: '2026-01-01', fechaHasta: null, fechaBaja: null })))
-  if (url.pathname === '/api/ofertas') return json([{ id: '10', nombre: 'Combo del día', vigente: true, activo: true, descripcion: 'Pollo y suprema', fechaInicio: '2026-01-01', fechaFin: '2027-01-01', fechaBaja: null }])
+  if (url.pathname === '/api/ofertas/vigentes') return json([{ id: '10', nombre: 'Combo del día', vigente: true, activo: true, descripcion: 'Pollo y suprema', fechaInicio: '2026-01-01', fechaFin: '2027-01-01', fechaBaja: null }])
   if (url.pathname === '/api/ventas/cotizacion' || (url.pathname === '/api/ventas' && method === 'POST')) {
     if (method === 'POST' && url.pathname === '/api/ventas' && failSale) return json({ message: 'Stock insuficiente para Pollo entero.' }, 409)
     const detalles = b.detalles.map((d: { productoId?: number; ofertaId?: number; cantidad: number; tipoPrecio: string }) => {
@@ -219,4 +219,16 @@ it('valida cantidades y rangos sin confundir comas, unidades y cero', () => {
   for (const value of ['', '1,2,3', '-2', 'Infinity', 'NaN']) expect(() => cantidadInput(value)).toThrow()
   expect(() => cantidadInput('1,5', 'UNIDADES')).toThrow()
   expect(() => rangoDelDia('2026-10-04', '2026-10-01')).toThrow()
+})
+
+const sesionPrueba = vi.hoisted(() => ({ rol: 'PROPIETARIO' }))
+vi.mock('../src/shared/hooks/useAuth', () => ({ useAuth: () => ({ usuario: sesionPrueba }) }))
+
+it('limita las acciones del empleado', async ({ onTestFinished }) => {
+  sesionPrueba.rol = 'EMPLEADO'
+  onTestFinished(() => { sesionPrueba.rol = 'PROPIETARIO' })
+  render(<MemoryRouter><StockPage /></MemoryRouter>)
+  await screen.findByText(stock[0].nombre)
+  expect(screen.queryByRole('button', { name: /Configurar mínimo|Registrar movimiento/ })).toBeNull()
+  expect(screen.queryByRole('link', { name: /Historial|Ver movimientos/ })).toBeNull()
 })

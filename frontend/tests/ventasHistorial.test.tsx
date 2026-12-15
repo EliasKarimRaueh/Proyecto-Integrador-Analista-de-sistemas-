@@ -38,3 +38,5 @@ it('identifica las ventas anteriores al módulo como Usuario histórico', async 
   render(<MemoryRouter><SalesHistoryPage /></MemoryRouter>)
   expect(await screen.findByText('Usuario histórico')).toBeTruthy()
 })
+
+vi.mock('../src/shared/hooks/useAuth', () => ({ useAuth: () => ({ usuario: { rol: 'PROPIETARIO' } }) }))
